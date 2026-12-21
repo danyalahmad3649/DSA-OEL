@@ -16,6 +16,7 @@
     --green: #15803D;
     --green-tint: #DCF5E4;
     --grey: #E6E9EF;
+    --amber: #D98E04;
     --red: #B42318;
   }
   * { box-sizing: border-box; }
@@ -39,11 +40,12 @@
   input.wide { width: 170px; }
   button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; white-space: nowrap; }
   button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+  button.secondary.active { background: var(--blue-tint); color: var(--blue); border-color: var(--blue); }
   button:hover { filter: brightness(.95); }
   button:disabled { opacity: .5; cursor: default; }
 
   /* the linked list */
-  .summary { margin: 0 0 12px; color: var(--muted); min-height: 20px; }
+  .summary { margin: 0 0 12px; color: var(--muted); min-height: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; min-height: 96px; }
   .head-label { font: 600 11px Consolas, monospace; color: var(--blue); letter-spacing: .08em; }
   .arrow { color: var(--muted); font-size: 18px; }
@@ -54,6 +56,7 @@
   .node.head { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); }
   .node.passed { background: var(--grey); }
   .node.placed { background: var(--green-tint); border-color: var(--green); }
+  .node.peek { box-shadow: 0 0 0 3px #FBE7B5; border-color: var(--amber); }
   .topline { display: flex; justify-content: space-between; align-items: baseline; }
   .pri { font: 700 20px Consolas, monospace; }
   .id { font: 11px Consolas, monospace; color: var(--muted); }
@@ -61,6 +64,9 @@
   .bar i { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
   .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .msg { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .queue-table { display: none; }
+  .queue-table.show { display: table; }
+  .chain.hide { display: none; }
 
   /* bottom panels */
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -68,7 +74,6 @@
   pre.code { margin: 0; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 12.5px/1.55 Consolas, monospace; overflow: auto; max-height: 360px; }
   pre.code .ln { color: #98A2B3; user-select: none; display: inline-block; width: 40px; }
   pre.log { margin: 0; font: 12px/1.6 Consolas, monospace; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 12px; height: 360px; overflow: auto; white-space: pre-wrap; }
-  .bad { color: var(--red); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; color: var(--muted); font-size: 12px; }
@@ -96,23 +101,28 @@
 
   <section class="panel">
     <h2>Add a packet</h2>
-    <form id="addForm" class="toolbar">
-      <label for="priority">Priority</label>
-      <select id="priority">
-        <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-        <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-      </select>
-      <input id="sender" class="wide" maxlength="20" placeholder="Sender, e.g. Server-1">
-      <input id="message" class="wide" maxlength="60" placeholder="Message">
-      <button type="submit">Add packet</button>
-    </form>
+    <div class="toolbar">
+      <form id="addForm" class="toolbar" style="margin:0">
+        <label for="priority">Priority</label>
+        <select id="priority">
+          <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+          <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+        </select>
+        <input id="sender" class="wide" maxlength="20" placeholder="Sender, e.g. Server-1">
+        <input id="message" class="wide" maxlength="60" placeholder="Message">
+        <button type="submit">Add packet</button>
+      </form>
+      <span class="sep"></span>
+      <button id="btnSample" class="secondary">Load sample packets</button>
+    </div>
   </section>
 
   <section class="panel">
-    <h2>Linked list · front of the list is sent first</h2>
+    <h2>Queue · the front of the list is sent first</h2>
     <div class="toolbar" style="margin-bottom:14px">
       <button id="btnSend">Send next</button>
       <button id="btnSendAll" class="secondary">Send all</button>
+      <button id="btnPeek" class="secondary">Peek next</button>
       <span class="sep"></span>
       <label for="cancelId">ID</label>
       <input id="cancelId" type="number" min="1">
@@ -127,8 +137,18 @@
       </select>
       <button id="btnPrio" class="secondary">Change priority</button>
     </div>
-    <p class="summary" id="summary"></p>
+    <div class="summary">
+      <span id="summary"></span>
+      <span class="toolbar">
+        <button id="viewDiagram" class="secondary active">Diagram</button>
+        <button id="viewTable" class="secondary">Show queue as table</button>
+      </span>
+    </div>
     <div class="chain" id="chain"></div>
+    <table class="queue-table" id="queueTable">
+      <thead><tr><th>Position</th><th>ID</th><th>Priority</th><th>Sender</th><th>Message</th></tr></thead>
+      <tbody id="queueRows"></tbody>
+    </table>
   </section>
 
   <div class="grid2">
@@ -174,7 +194,8 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let mark = null;   // after an ADD: which packet was placed, and how many it walked past
+let mark = null;     // after an ADD: which packet was placed, and how many it walked past
+let peekId = null;   // after a PEEK: which packet is next to send
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -210,23 +231,28 @@ function log(text, ok = true) {
   pre.textContent = `${new Date().toLocaleTimeString()}  ${ok ? '' : '! '}${text}\n` + pre.textContent;
 }
 
-// Run a command, log the answer, and redraw the list.
+// Run a command, log the answer, and redraw the queue.
 async function run(cmd, args, onSuccess) {
   mark = null;
+  peekId = null;
   const res = await api(cmd, args);
   log(res.message, res.ok);
   if (res.ok && onSuccess) onSuccess(res);
-  if (res.queue) renderChain(res.queue);
+  if (res.queue) renderQueue(res.queue);
   return res;
+}
+
+function renderQueue(q) {
+  renderChain(q);
+  renderTable(q);
+  $('summary').textContent = mark
+    ? `Packet #${mark.placedId} was placed after ${mark.passed} packet(s). Grey = walked past, green = where it was placed.`
+    : `${q.count} of ${q.capacity} slots used.`;
 }
 
 function renderChain(q) {
   const chain = $('chain');
   chain.replaceChildren();
-
-  $('summary').textContent = mark
-    ? `Packet #${mark.placedId} was placed after ${mark.passed} packet(s). Grey = walked past, green = where it was placed.`
-    : `${q.count} of ${q.capacity} slots used.`;
 
   if (q.packets.length === 0) {
     chain.append(el('span', 'head-label', 'HEAD'), el('span', 'arrow', '→'), el('span', 'null', 'NULL'));
@@ -239,6 +265,7 @@ function renderChain(q) {
     if (i === 0) node.classList.add('head');
     if (mark && i < mark.passed) node.classList.add('passed');
     if (mark && p.id === mark.placedId) node.classList.add('placed');
+    if (peekId === p.id) node.classList.add('peek');
 
     const data = el('div', 'data');
     const top = el('div', 'topline');
@@ -260,6 +287,45 @@ function renderChain(q) {
   chain.append(el('span', 'null', 'NULL'));
 }
 
+// The same information as the terminal's "Show queue" display.
+function renderTable(q) {
+  const rows = $('queueRows');
+  rows.replaceChildren();
+  if (q.packets.length === 0) {
+    const tr = el('tr');
+    const td = el('td', 'hint', 'The queue is empty.');
+    td.colSpan = 5;
+    tr.append(td);
+    rows.append(tr);
+  }
+  q.packets.forEach((p, i) => {
+    const tr = el('tr');
+    tr.append(
+      el('td', 'mono', String(i + 1)),
+      el('td', 'mono', String(p.id)),
+      el('td', 'mono', String(p.priority)),
+      el('td', '', p.sender),
+      el('td', '', p.message),
+    );
+    rows.append(tr);
+  });
+  const foot = el('tr');
+  const td = el('td', 'hint', `[${q.count}/${q.capacity} slots used]`);
+  td.colSpan = 5;
+  foot.append(td);
+  rows.append(foot);
+}
+
+function setView(view) {
+  const table = view === 'table';
+  $('chain').classList.toggle('hide', table);
+  $('queueTable').classList.toggle('show', table);
+  $('viewDiagram').classList.toggle('active', !table);
+  $('viewTable').classList.toggle('active', table);
+}
+$('viewDiagram').onclick = () => setView('diagram');
+$('viewTable').onclick = () => setView('table');
+
 // ---- Forms and buttons ----------------------------------------------------
 $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -270,10 +336,13 @@ $('addForm').addEventListener('submit', async (e) => {
     mark = { placedId: r.id, passed: r.walked };
   });
   if (res.ok) $('message').value = '';
+  if (res.queue) renderQueue(res.queue);
 });
 
 $('btnSend').onclick = () => run('SEND', [], null);
 $('btnSendAll').onclick = () => run('SENDALL', [], null);
+$('btnPeek').onclick = () => run('PEEK', [], (r) => { peekId = r.packet.id; });
+$('btnSample').onclick = () => run('SAMPLE', [], null);
 $('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], null);
 $('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value], null);
 

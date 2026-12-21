@@ -80,6 +80,20 @@ int main() {
                 delete p;
             }
 
+        } else if (cmd == "PEEK") {
+            if (head == nullptr) {
+                out = reply(false, "Queue is empty.");
+            } else {
+                string msg = "Next to send: packet " + to_string(head->id) + " (priority " +
+                             to_string(head->priority) + ") from " + head->sender + ": " + head->message;
+                out = reply(true, msg, ",\"packet\":" + packetJson(head));
+            }
+
+        } else if (cmd == "SAMPLE") {
+            int added = loadSamplePackets();
+            out = reply(true, "Loaded " + to_string(added) +
+                        " sample packets (arrival order differs from transmit order).");
+
         } else if (cmd == "SENDALL") {
             if (head == nullptr) {
                 out = reply(false, "Nothing to send. The queue is empty.");

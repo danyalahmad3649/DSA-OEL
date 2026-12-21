@@ -105,6 +105,29 @@ string idsInOrder() {
     return s;
 }
 
+// Add the built-in sample packets (stops early if the queue fills up).
+// Returns how many were added.
+int loadSamplePackets() {
+    struct Sample { int priority; const char* sender; const char* message; };
+    const Sample data[] = {
+        {3, "Alice", "Weekly report attached"},
+        {9, "Server-1", "ALERT: disk almost full"},
+        {3, "Bob", "Lunch at 1 pm?"},
+        {7, "Carol", "Meeting moved to 3 pm"},
+        {9, "Server-2", "ALERT: login failures"},
+        {1, "Newsletter", "Monthly digest"},
+        {5, "Dave", "Please review my code"},
+        {7, "Erin", "Invoice #4471 overdue"}
+    };
+    int added = 0;
+    for (const Sample& s : data) {
+        if (isFull()) break;
+        insertPacket(makePacket(s.priority, s.sender, s.message));
+        added++;
+    }
+    return added;
+}
+
 // ----------------------------------------------------------------------------
 //  JSON helpers (used by the web bridge)
 // ----------------------------------------------------------------------------
