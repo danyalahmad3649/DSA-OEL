@@ -61,7 +61,6 @@
   .node.head { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); }
   .node.passed { background: var(--grey); }
   .node.placed { background: var(--green-tint); border-color: var(--green); }
-  .node.peek { box-shadow: 0 0 0 3px #FBE7B5; border-color: var(--amber); }
   .topline { display: flex; justify-content: space-between; align-items: baseline; }
   .pri { font: 700 20px Consolas, monospace; }
   .id { font: 11px Consolas, monospace; color: var(--muted); }
@@ -133,7 +132,6 @@
     <div class="toolbar" style="margin-bottom:14px">
       <button id="btnSend">Send next</button>
       <button id="btnSendAll" class="secondary">Send all</button>
-      <button id="btnPeek" class="secondary">Peek next</button>
       <span class="sep"></span>
       <label for="cancelId">ID</label>
       <input id="cancelId" type="number" min="1">
@@ -151,12 +149,12 @@
     <div class="summary">
       <span id="summary"></span>
       <span class="toolbar">
-        <button id="viewDiagram" class="secondary active">Diagram</button>
-        <button id="viewTable" class="secondary">Show queue as table</button>
+        <button id="viewTable" class="secondary active">Table</button>
+        <button id="viewDiagram" class="secondary">Diagram</button>
       </span>
     </div>
-    <div class="chain" id="chain"></div>
-    <table class="queue-table" id="queueTable">
+    <div class="chain hide" id="chain"></div>
+    <table class="queue-table show" id="queueTable">
       <thead><tr><th>Position</th><th>ID</th><th>Priority</th><th>Sender</th><th>Message</th></tr></thead>
       <tbody id="queueRows"></tbody>
     </table>
@@ -207,7 +205,6 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let mark = null;     // after an ADD: which packet was placed, and how many it walked past
-let peekId = null;   // after a PEEK: which packet is next to send
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -259,7 +256,6 @@ async function api(cmd, args = []) {
 // Run a command: echo it in the console, show what the C++ code printed, and redraw.
 async function run(cmd, args, label, onSuccess) {
   mark = null;
-  peekId = null;
   if (label) consoleEcho(label);
   const res = await api(cmd, args);
   consoleWrite(res.console);
@@ -291,7 +287,6 @@ function renderChain(q) {
     if (i === 0) node.classList.add('head');
     if (mark && i < mark.passed) node.classList.add('passed');
     if (mark && p.id === mark.placedId) node.classList.add('placed');
-    if (peekId === p.id) node.classList.add('peek');
 
     const data = el('div', 'data');
     const top = el('div', 'topline');
@@ -354,6 +349,7 @@ $('viewTable').onclick = () => {
   setView('table');
   run('SHOW', [], 'Show queue', null);
 };
+// The table is the default view. The diagram only appears when you click Diagram.
 
 // ---- Forms and buttons ----------------------------------------------------
 $('addForm').addEventListener('submit', async (e) => {
@@ -371,7 +367,6 @@ $('addForm').addEventListener('submit', async (e) => {
 
 $('btnSend').onclick = () => run('SEND', [], 'Send next', null);
 $('btnSendAll').onclick = () => run('SENDALL', [], 'Send all', null);
-$('btnPeek').onclick = () => run('PEEK', [], 'Peek next', (r) => { peekId = r.packet.id; });
 $('btnSample').onclick = () => run('SAMPLE', [], 'Load sample packets', null);
 $('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], `Cancel packet ${$('cancelId').value}`, null);
 $('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value],
