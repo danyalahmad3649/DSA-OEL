@@ -1,0 +1,6 @@
+# Compiled programs (rebuild from the .cpp files)
+*.exe
+*.o
+*.obj
+# Course brief, not part of the project
+Lab 12 Open Ended Lab DSA.docx

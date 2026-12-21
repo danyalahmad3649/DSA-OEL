@@ -1,0 +1,186 @@
+Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Loaded 8 sample packets (arrival order differs from transmit order).
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Pos  ID    Pri  Sender                Message
+  ---  ----  ---  --------------------  ------------------------------
+    1  1001    9  Server-1              ALERT: disk almost full
+    2  1004    9  Server-2              ALERT: login failures
+    3  1003    7  Carol                 Meeting moved to 3 pm
+    4  1007    7  Erin                  Invoice #4471 overdue
+    5  1006    5  Dave                  Please review my code
+    6  1000    3  Alice                 Weekly report attached
+    7  1002    3  Bob                   Lunch at 1 pm?
+    8  1005    1  Newsletter            Monthly digest
+  [8/20 slots used]
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Next to transmit: [ID 1001, priority 9] from Server-1 : "ALERT: disk almost full"
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Packet ID (blank = auto):   Priority (1-10, 10 = most urgent):   Sender name:   Message:   ! Priority must be between 1 and 10.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Packet ID (blank = auto):   Priority (1-10, 10 = most urgent):   ! Invalid priority: enter a whole number.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   ! Please enter a number from the menu.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Packet ID (blank = auto):   Priority (1-10, 10 = most urgent):   Sender name:   Message:   + Packet 1008 queued (priority 10).
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   ID to cancel:   - Packet 1005 cancelled.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   ID to re-prioritise:   New priority (1-10):   ~ Packet 1002 moved to priority 10.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Pos  ID    Pri  Sender                Message
+  ---  ----  ---  --------------------  ------------------------------
+    1  1002   10  Bob                   Lunch at 1 pm?
+    2  1008   10  Admin                 Fire alarm
+    3  1001    9  Server-1              ALERT: disk almost full
+    4  1004    9  Server-2              ALERT: login failures
+    5  1003    7  Carol                 Meeting moved to 3 pm
+    6  1007    7  Erin                  Invoice #4471 overdue
+    7  1006    5  Dave                  Please review my code
+    8  1000    3  Alice                 Weekly report attached
+  [8/20 slots used]
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   >> TRANSMITTED #1: [ID 1002, priority 10] from Bob : "Lunch at 1 pm?"
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   >> TRANSMITTED #2: [ID 1008, priority 10] from Admin : "Fire alarm"
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   >> TRANSMITTED #3: [ID 1001, priority 9] from Server-1 : "ALERT: disk almost full"
+  >> TRANSMITTED #4: [ID 1004, priority 9] from Server-2 : "ALERT: login failures"
+  >> TRANSMITTED #5: [ID 1003, priority 7] from Carol : "Meeting moved to 3 pm"
+  >> TRANSMITTED #6: [ID 1007, priority 7] from Erin : "Invoice #4471 overdue"
+  >> TRANSMITTED #7: [ID 1006, priority 5] from Dave : "Please review my code"
+  >> TRANSMITTED #8: [ID 1000, priority 3] from Alice : "Weekly report attached"
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   ! Nothing to transmit: the queue is empty.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option:   Packet ID (blank = auto):   Priority (1-10, 10 = most urgent):   Sender name:   Message:   ! Message must be 1-60 characters.
+
+=========== PRIORITY MESSAGE SCHEDULER (T3) ===========
+ 1. Add packet                 6. Cancel packet by ID
+ 2. Transmit next packet       7. Change packet priority
+ 3. Transmit ALL packets       8. Load sample packets
+ 4. Display queue              9. Run self-tests
+ 5. Peek next packet          10. Run timing experiment
+ 0. Exit
+=======================================================
+Choose an option: Goodbye. 8 packet(s) transmitted this session.
