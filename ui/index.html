@@ -6,179 +6,171 @@
 <title>Priority Scheduler · DSA Lab 12 T3</title>
 <style>
   :root {
-    --paper: #F3EFE6;
-    --card: #FBF9F4;
-    --ink: #1E1C19;
-    --muted: #6E685D;
-    --rule: #D8D1C1;
-    --green: #1F5C4A;
-    --green-tint: #DCE8E0;
-    --rust: #B4502A;
-    --grey-tint: #E9E4D6;
+    --bg: #F4F6F9;
+    --panel: #FFFFFF;
+    --line: #DCE1E8;
+    --text: #1B2430;
+    --muted: #667085;
+    --blue: #2F6FDB;
+    --blue-tint: #E3ECFB;
+    --green: #15803D;
+    --green-tint: #DCF5E4;
+    --grey: #E6E9EF;
+    --red: #B42318;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 28px 60px; }
-  .label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  h1 { font: 400 46px/1.1 Georgia, "Times New Roman", serif; margin: 8px 0 12px; letter-spacing: -.01em; }
-  h3 { font: 400 21px Georgia, "Times New Roman", serif; margin: 0 0 12px; }
-  .lead { margin: 0 0 34px; color: var(--muted); max-width: 680px; }
-  .hint { color: var(--muted); font-style: italic; margin: 10px 0 0; }
-  .layout { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
-  .card { background: var(--card); border: 1px solid var(--rule); padding: 22px; margin-bottom: 22px; }
-  .section-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin-bottom: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grey); border: 1px solid var(--muted); }
+  .dot.on { background: var(--green); border-color: var(--green); }
+  .dot.off { background: var(--red); border-color: var(--red); }
+  main { padding: 20px 24px 40px; display: grid; gap: 16px; max-width: 1280px; margin: 0 auto; }
+  .notice { background: #FFF7E6; border: 1px solid #F5C77E; color: #7A4B00; padding: 10px 14px; border-radius: 8px; display: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar .sep { width: 1px; height: 28px; background: var(--line); margin: 0 6px; }
+  .toolbar label { color: var(--muted); font-size: 12px; }
+  input, select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--text); }
+  input[type=number] { width: 72px; }
+  input.wide { width: 170px; }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; white-space: nowrap; }
+  button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+  button:hover { filter: brightness(.95); }
+  button:disabled { opacity: .5; cursor: default; }
 
-  /* queue: each packet is a node, and "next" arrows link them */
-  .node { display: grid; grid-template-columns: 70px 1fr 150px; border: 1px solid var(--rule); background: #fff; }
-  .node.head { border-left: 4px solid var(--rust); }
-  .node.passed { background: var(--grey-tint); }
+  /* the linked list */
+  .summary { margin: 0 0 12px; color: var(--muted); min-height: 20px; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; min-height: 96px; }
+  .head-label { font: 600 11px Consolas, monospace; color: var(--blue); letter-spacing: .08em; }
+  .arrow { color: var(--muted); font-size: 18px; }
+  .null { font: 12px Consolas, monospace; color: var(--muted); }
+  .node { display: flex; width: 190px; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .node .data { flex: 1; padding: 9px 12px; min-width: 0; }
+  .node .ptr { width: 36px; border-left: 1px solid var(--line); display: grid; place-items: center; color: var(--blue); background: #FAFBFC; }
+  .node.head { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); }
+  .node.passed { background: var(--grey); }
   .node.placed { background: var(--green-tint); border-color: var(--green); }
-  .node .id { font: 600 17px Consolas, monospace; padding: 14px 0 14px 16px; }
-  .node .text { padding: 12px 16px; min-width: 0; }
-  .node .sender { font-weight: 600; }
-  .node .msg { color: var(--muted); overflow-wrap: anywhere; }
-  .node .tag { font: 10px Consolas, monospace; color: var(--rust); letter-spacing: .1em; text-transform: uppercase; margin-left: 10px; }
-  .node .prio { padding: 12px 14px; border-left: 1px solid var(--rule); font: 12px Consolas, monospace; }
-  .ticks { display: flex; gap: 3px; margin-top: 8px; }
-  .ticks span { width: 9px; height: 12px; background: #E3DDCF; }
-  .ticks span.on { background: var(--ink); }
-  .link { font: 11px Consolas, monospace; color: var(--muted); padding: 3px 0 3px 22px; }
+  .topline { display: flex; justify-content: space-between; align-items: baseline; }
+  .pri { font: 700 20px Consolas, monospace; }
+  .id { font: 11px Consolas, monospace; color: var(--muted); }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin: 6px 0 8px; }
+  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
+  .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* forms */
-  label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 5px; }
-  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--rule); background: #fff; font: inherit; color: var(--ink); }
-  .row { display: flex; gap: 8px; margin-top: 16px; }
-  button { font: inherit; padding: 9px 14px; border: 1px solid var(--ink); background: var(--ink); color: var(--card); cursor: pointer; white-space: nowrap; }
-  button.ghost { background: transparent; color: var(--ink); }
-  button:hover { opacity: .8; }
-  pre.log { font: 12px/1.6 Consolas, monospace; margin: 0; background: #fff; border: 1px solid var(--rule); padding: 12px; height: 170px; overflow: auto; white-space: pre-wrap; }
-
-  /* tabs and panels */
-  .tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
-  .tabs button { background: none; border: 0; color: var(--muted); padding: 8px 0; border-bottom: 2px solid transparent; border-radius: 0; }
-  .tabs button:hover { opacity: 1; color: var(--ink); }
-  .tabs button.active { color: var(--ink); border-bottom-color: var(--green); }
-  pre.code { font: 13px/1.6 Consolas, monospace; background: #fff; border: 1px solid var(--rule); padding: 16px; overflow: auto; margin: 16px 0 0; }
-  .code .ln { color: var(--muted); user-select: none; display: inline-block; width: 44px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-  .mono { font-family: Consolas, monospace; font-size: 13px; }
+  /* bottom panels */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  select.fn { margin-bottom: 10px; }
+  pre.code { margin: 0; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 12.5px/1.55 Consolas, monospace; overflow: auto; max-height: 360px; }
+  pre.code .ln { color: #98A2B3; user-select: none; display: inline-block; width: 40px; }
+  pre.log { margin: 0; font: 12px/1.6 Consolas, monospace; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 12px; height: 360px; overflow: auto; white-space: pre-wrap; }
+  .bad { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .mono { font-family: Consolas, monospace; font-size: 12px; }
   .pass { color: var(--green); font-weight: 600; }
-  .fail { color: var(--rust); font-weight: 600; }
-  .bar-row { display: grid; grid-template-columns: 90px 1fr 110px; align-items: center; gap: 14px; margin: 12px 0; font: 13px Consolas, monospace; }
-  .bar { height: 16px; background: var(--green); }
-
-  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+  .fail { color: var(--red); font-weight: 600; }
+  .timebar { display: grid; grid-template-columns: 80px 1fr 90px; gap: 10px; align-items: center; margin: 8px 0; font: 13px Consolas, monospace; }
+  .timebar i { display: block; height: 14px; background: var(--blue); border-radius: 3px; }
+  .hint { color: var(--muted); margin: 8px 0 0; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="label">DSA Lab 12 · Project T3</div>
-  <h1>Priority message scheduler</h1>
-  <p class="lead">Packets wait in a linked list kept sorted by priority. The packet at the top is sent first.
-    Packets with the same priority keep the order they arrived in. The data structure is written in C++.</p>
 
-  <div class="layout">
-    <section>
-      <div class="card">
-        <div class="section-head">
-          <span class="label">Queue · front of the list at the top</span>
-          <span class="label" id="count"></span>
-        </div>
-        <div id="queue"></div>
-        <p class="hint" id="empty">The queue is empty. Add a packet to start.</p>
-        <p class="hint" id="explain"></p>
-      </div>
-    </section>
-
-    <aside>
-      <div class="card">
-        <h3>Add packet</h3>
-        <form id="addForm">
-          <label for="priority">Priority (10 = most urgent)</label>
-          <select id="priority">
-            <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-            <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-          </select>
-          <label for="sender">Sender</label>
-          <input id="sender" maxlength="20" placeholder="e.g. Server-1">
-          <label for="message">Message</label>
-          <input id="message" maxlength="60" placeholder="e.g. Disk almost full">
-          <div class="row"><button type="submit">Add to queue</button></div>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3>Send</h3>
-        <div class="row">
-          <button id="btnSend">Send next</button>
-          <button class="ghost" id="btnSendAll">Send all</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Cancel or re-prioritise</h3>
-        <label for="cancelId">Packet ID to cancel</label>
-        <div class="row" style="margin-top:6px"><input id="cancelId" type="number" min="1"><button class="ghost" id="btnCancel">Cancel</button></div>
-        <label for="prioId">Packet ID to change</label>
-        <input id="prioId" type="number" min="1">
-        <label for="prioNew">New priority</label>
-        <select id="prioNew">
-          <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-          <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-        </select>
-        <div class="row"><button class="ghost" id="btnPrio">Change priority</button></div>
-      </div>
-
-      <div class="card">
-        <h3>Log</h3>
-        <pre class="log" id="log"></pre>
-      </div>
-    </aside>
+<header>
+  <div>
+    <h1>Priority Scheduler</h1>
+    <p>DSA Lab 12 · Project T3 · linked list kept sorted by priority, written in C++</p>
   </div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking the server...</span></div>
+</header>
 
-  <section class="card">
-    <div class="tabs">
-      <button class="active" data-tab="code">How the code works</button>
-      <button data-tab="tests">Test cases</button>
-      <button data-tab="timing">Timing experiment</button>
+<main>
+  <div class="notice" id="notice"></div>
+
+  <section class="panel">
+    <h2>Add a packet</h2>
+    <form id="addForm" class="toolbar">
+      <label for="priority">Priority</label>
+      <select id="priority">
+        <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+        <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+      </select>
+      <input id="sender" class="wide" maxlength="20" placeholder="Sender, e.g. Server-1">
+      <input id="message" class="wide" maxlength="60" placeholder="Message">
+      <button type="submit">Add packet</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Linked list · front of the list is sent first</h2>
+    <div class="toolbar" style="margin-bottom:14px">
+      <button id="btnSend">Send next</button>
+      <button id="btnSendAll" class="secondary">Send all</button>
+      <span class="sep"></span>
+      <label for="cancelId">ID</label>
+      <input id="cancelId" type="number" min="1">
+      <button id="btnCancel" class="secondary">Cancel packet</button>
+      <span class="sep"></span>
+      <label for="prioId">ID</label>
+      <input id="prioId" type="number" min="1">
+      <label for="prioNew">to priority</label>
+      <select id="prioNew">
+        <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+        <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+      </select>
+      <button id="btnPrio" class="secondary">Change priority</button>
     </div>
+    <p class="summary" id="summary"></p>
+    <div class="chain" id="chain"></div>
+  </section>
 
-    <div data-panel="code">
-      <label for="codeFn">Function</label>
-      <select id="codeFn">
+  <div class="grid2">
+    <section class="panel">
+      <h2>How the code works</h2>
+      <select class="fn" id="codeFn">
         <option value="insertPacket">insertPacket: place a packet in priority order</option>
         <option value="takeOutPacket">takeOutPacket: remove a packet by its ID</option>
         <option value="makePacket">makePacket: create a new packet</option>
       </select>
       <pre class="code" id="code"></pre>
-    </div>
+    </section>
 
-    <div data-panel="tests" hidden>
-      <div class="row" style="margin-top:0">
-        <button id="btnTests">Run test cases</button>
-        <span class="hint" id="testSummary"></span>
-      </div>
-      <table>
-        <thead><tr><th>Test</th><th>Case</th><th>Input</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+    <section class="panel">
+      <h2>Activity log</h2>
+      <pre class="log" id="log"></pre>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Test cases</h2>
+      <button id="btnTests">Run test cases</button>
+      <span class="hint" id="testSummary"></span>
+      <table style="margin-top:12px">
+        <thead><tr><th>Test</th><th>Case</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
         <tbody id="testRows"></tbody>
       </table>
-    </div>
+    </section>
 
-    <div data-panel="timing" hidden>
-      <div class="row" style="margin-top:0">
-        <button id="btnTiming">Run timing experiment</button>
-        <span class="hint" id="timingNote"></span>
-      </div>
-      <div id="bars"></div>
-      <table>
-        <thead><tr><th>Packets (n)</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr></thead>
+    <section class="panel">
+      <h2>Timing experiment</h2>
+      <button id="btnTiming">Run timing experiment</button>
+      <span class="hint" id="timingNote"></span>
+      <div id="bars" style="margin-top:12px"></div>
+      <table style="margin-top:8px">
+        <thead><tr><th>n</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr></thead>
         <tbody id="timingRows"></tbody>
       </table>
-    </div>
-  </section>
-</div>
+    </section>
+  </div>
+</main>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -191,13 +183,26 @@ function el(tag, cls, text) {
   return e;
 }
 
+function setStatus(connected) {
+  $('dot').className = 'dot ' + (connected ? 'on' : 'off');
+  $('statusText').textContent = connected ? 'Connected to the C++ scheduler' : 'Not connected';
+}
+
+// Ask the C++ program (through server.py) to do something. Never throws.
 async function api(cmd, args = []) {
-  const res = await fetch('/api/command', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ cmd, args }),
-  });
-  return res.json();
+  try {
+    const res = await fetch('/api/command', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd, args }),
+    });
+    const data = await res.json();
+    setStatus(true);
+    return data;
+  } catch (err) {
+    setStatus(false);
+    return { ok: false, message: 'Cannot reach the scheduler. Start it with run_ui.bat and open http://127.0.0.1:8000', queue: null };
+  }
 }
 
 function log(text, ok = true) {
@@ -205,51 +210,57 @@ function log(text, ok = true) {
   pre.textContent = `${new Date().toLocaleTimeString()}  ${ok ? '' : '! '}${text}\n` + pre.textContent;
 }
 
-// Send a command to the C++ program, log the answer, and redraw the queue.
+// Run a command, log the answer, and redraw the list.
 async function run(cmd, args, onSuccess) {
   mark = null;
   const res = await api(cmd, args);
   log(res.message, res.ok);
   if (res.ok && onSuccess) onSuccess(res);
-  renderQueue(res.queue);
+  if (res.queue) renderChain(res.queue);
   return res;
 }
 
-function renderQueue(q) {
-  $('count').textContent = `${q.count} of ${q.capacity} slots used`;
-  $('empty').hidden = q.packets.length > 0;
+function renderChain(q) {
+  const chain = $('chain');
+  chain.replaceChildren();
 
-  const list = $('queue');
-  list.replaceChildren();
+  $('summary').textContent = mark
+    ? `Packet #${mark.placedId} was placed after ${mark.passed} packet(s). Grey = walked past, green = where it was placed.`
+    : `${q.count} of ${q.capacity} slots used.`;
+
+  if (q.packets.length === 0) {
+    chain.append(el('span', 'head-label', 'HEAD'), el('span', 'arrow', '→'), el('span', 'null', 'NULL'));
+    return;
+  }
+
+  chain.append(el('span', 'head-label', 'HEAD'), el('span', 'arrow', '→'));
   q.packets.forEach((p, i) => {
-    if (i > 0) list.append(el('div', 'link', '  next ↓'));
-
     const node = el('div', 'node');
     if (i === 0) node.classList.add('head');
     if (mark && i < mark.passed) node.classList.add('passed');
     if (mark && p.id === mark.placedId) node.classList.add('placed');
 
-    const sender = el('div', 'sender', p.sender);
-    if (i === 0) sender.append(el('span', 'tag', 'sends next'));
-    const text = el('div', 'text');
-    text.append(sender, el('div', 'msg', p.message));
+    const data = el('div', 'data');
+    const top = el('div', 'topline');
+    top.append(el('span', 'pri', 'P' + p.priority), el('span', 'id', '#' + p.id));
+    const bar = el('div', 'bar');
+    const fill = el('i');
+    fill.style.width = (p.priority * 10) + '%';
+    bar.append(fill);
+    const who = el('div', 'who', p.sender);
+    who.title = p.sender;
+    const msg = el('div', 'msg', p.message);
+    msg.title = p.message;
+    data.append(top, bar, who, msg);
 
-    const prio = el('div', 'prio', 'priority ' + p.priority);
-    const ticks = el('div', 'ticks');
-    for (let k = 1; k <= 10; k++) ticks.append(el('span', k <= p.priority ? 'on' : ''));
-    prio.append(ticks);
-
-    node.append(el('div', 'id', '#' + p.id), text, prio);
-    list.append(node);
+    node.append(data, el('div', 'ptr', '•'));
+    chain.append(node);
+    chain.append(el('span', 'arrow', '→'));
   });
-
-  $('explain').textContent = mark
-    ? `Packet #${mark.placedId} was placed after ${mark.passed} packet(s) that are as urgent or more urgent. ` +
-      `The grey packets are the ones it walked past.`
-    : '';
+  chain.append(el('span', 'null', 'NULL'));
 }
 
-// ---- Buttons and forms ----------------------------------------------------
+// ---- Forms and buttons ----------------------------------------------------
 $('addForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const sender = $('sender').value.trim();
@@ -266,30 +277,27 @@ $('btnSendAll').onclick = () => run('SENDALL', [], null);
 $('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], null);
 $('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value], null);
 
-// ---- Tabs -----------------------------------------------------------------
-document.querySelectorAll('.tabs button').forEach((button) => {
-  button.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b === button));
-    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== button.dataset.tab; });
-  };
-});
-
 // ---- How the code works ---------------------------------------------------
 async function showCode() {
-  const res = await fetch('/api/source?name=' + encodeURIComponent($('codeFn').value));
-  const data = await res.json();
-  const pre = $('code');
-  pre.replaceChildren();
-  data.code.split('\n').forEach((line, i) => {
-    pre.append(el('span', 'ln', String(data.startLine + i)), document.createTextNode(line + '\n'));
-  });
+  try {
+    const res = await fetch('/api/source?name=' + encodeURIComponent($('codeFn').value));
+    const data = await res.json();
+    const pre = $('code');
+    pre.replaceChildren();
+    data.code.split('\n').forEach((line, i) => {
+      pre.append(el('span', 'ln', String(data.startLine + i)), document.createTextNode(line + '\n'));
+    });
+  } catch (err) {
+    $('code').textContent = 'Cannot load the source. Is the server running?';
+  }
 }
 $('codeFn').onchange = showCode;
 
-// ---- Tests ----------------------------------------------------------------
+// ---- Tests and timing -----------------------------------------------------
 $('btnTests').onclick = async () => {
   $('testSummary').textContent = 'Running...';
   const res = await api('TESTS');
+  if (!res.tests) { $('testSummary').textContent = res.message; return; }
   const body = $('testRows');
   body.replaceChildren();
   let passed = 0;
@@ -299,7 +307,6 @@ $('btnTests').onclick = async () => {
     row.append(
       el('td', 'mono', 'TC' + t.no),
       el('td', '', t.name),
-      el('td', 'mono', t.input),
       el('td', 'mono', t.expected),
       el('td', 'mono', t.actual),
       el('td', t.pass ? 'pass' : 'fail', t.pass ? 'PASS' : 'FAIL'),
@@ -309,21 +316,20 @@ $('btnTests').onclick = async () => {
   $('testSummary').textContent = `${passed} of ${res.tests.length} passed`;
 };
 
-// ---- Timing ---------------------------------------------------------------
 $('btnTiming').onclick = async () => {
   $('timingNote').textContent = 'Running (about a second)...';
   const res = await api('TIMING');
+  if (!res.timing) { $('timingNote').textContent = res.message; return; }
   const max = Math.max(...res.timing.map((t) => t.mean));
-
   const bars = $('bars');
-  bars.replaceChildren();
   const rows = $('timingRows');
+  bars.replaceChildren();
   rows.replaceChildren();
   res.timing.forEach((t) => {
-    const bar = el('div', 'bar');
-    bar.style.width = (t.mean / max * 100) + '%';
-    const row = el('div', 'bar-row');
-    row.append(el('span', '', 'n = ' + t.n), bar, el('span', '', t.mean.toFixed(1) + ' µs'));
+    const row = el('div', 'timebar');
+    const fill = el('i');
+    fill.style.width = (t.mean / max * 100) + '%';
+    row.append(el('span', '', 'n = ' + t.n), fill, el('span', '', t.mean.toFixed(1) + ' µs'));
     bars.append(row);
 
     const tr = el('tr');
@@ -336,6 +342,11 @@ $('btnTiming').onclick = async () => {
 };
 
 // ---- Start ----------------------------------------------------------------
+if (location.protocol === 'file:') {
+  const notice = $('notice');
+  notice.style.display = 'block';
+  notice.textContent = 'This page must be opened through the server. Run run_ui.bat, then open http://127.0.0.1:8000 (do not double-click this file).';
+}
 showCode();
 run('STATE', [], null);
 </script>

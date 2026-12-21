@@ -24,20 +24,34 @@ SOURCE_FUNCTIONS = {"insertPacket", "takeOutPacket", "makePacket"}
 if not os.path.exists(EXE):
     sys.exit("scheduler_api.exe not found. Build it first (run_ui.bat does this).")
 
+def start_worker():
+    return subprocess.Popen([EXE], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            text=True, encoding="utf-8", bufsize=1, cwd=ROOT)
+
+
 # One C++ process stays running. The lock makes sure only one command is in progress at a time.
-worker = subprocess.Popen([EXE], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          text=True, encoding="utf-8", bufsize=1, cwd=ROOT)
+worker = start_worker()
 lock = threading.Lock()
 
 
 def ask_cpp(cmd, args):
     """Send one line to the C++ program and return its one-line JSON reply."""
+    global worker
     clean = [str(a).replace("\t", " ").replace("\n", " ") for a in args]
     line = "\t".join([cmd] + clean)
     with lock:
-        worker.stdin.write(line + "\n")
-        worker.stdin.flush()
-        return worker.stdout.readline().strip()
+        for attempt in range(2):           # if the C++ program has stopped, start it again once
+            try:
+                worker.stdin.write(line + "\n")
+                worker.stdin.flush()
+                reply = worker.stdout.readline().strip()
+                if reply:
+                    return reply
+            except (OSError, ValueError):
+                pass
+            worker.kill()
+            worker = start_worker()
+        return ""
 
 
 def read_function(name):
@@ -97,7 +111,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    class StrictServer(ThreadingHTTPServer):
+        allow_reuse_address = False    # on Windows, reuse would let a second server steal the port
+
+    try:
+        server = StrictServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        worker.kill()
+        sys.exit(f"Port {PORT} is already in use. Close the other scheduler window first.")
     print(f"Scheduler UI running at http://127.0.0.1:{PORT}   (press Ctrl+C to stop)")
     try:
         server.serve_forever()

@@ -196,7 +196,7 @@ vector<TimingRow> runTiming() {
     const int sizes[] = {100, 500, 1000};
 
     Packet* savedHead = head;
-    int savedCount = count;
+    int savedCount = count, savedNextId = nextId;
     head = nullptr; count = 0;
 
     vector<TimingRow> rows;
@@ -223,7 +223,7 @@ vector<TimingRow> runTiming() {
         rows.push_back(row);
     }
 
-    head = savedHead; count = savedCount;
+    head = savedHead; count = savedCount; nextId = savedNextId;
     return rows;
 }
 
