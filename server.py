@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = os.path.dirname(os.path.abspath(__file__))
 EXE = os.path.join(ROOT, "scheduler_api.exe")
 PORT = 8000
-COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "PEEK", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
+COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "PEEK", "SHOW", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
 SOURCE_FUNCTIONS = {"insertPacket", "takeOutPacket", "makePacket"}
 
 if not os.path.exists(EXE):

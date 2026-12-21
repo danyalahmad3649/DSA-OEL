@@ -1,6 +1,10 @@
 // packet_queue.h
 // The core of the scheduler: a singly linked list kept sorted by priority
 // (insertion sort). Shared by the console menu and by the web bridge.
+//
+// The actions (addPacket, sendNextPacket, ...) write what the user should see
+// to an output stream. The console menu passes cout, and the web bridge passes
+// a text buffer that is sent to the page.
 
 #ifndef PACKET_QUEUE_H
 #define PACKET_QUEUE_H
@@ -105,9 +109,118 @@ string idsInOrder() {
     return s;
 }
 
+// ----------------------------------------------------------------------------
+//  Actions. Each one writes what the user should see to `out`.
+// ----------------------------------------------------------------------------
+
+// Returns how many packets were walked past (0 or more), or -1 if nothing was added.
+int addPacket(ostream& out, int priority, const string& sender, const string& message) {
+    if (isFull()) {
+        out << "Queue is full. Send a packet first.\n";
+        return -1;
+    }
+    if (!validPriority(priority)) {
+        out << "Priority must be between 1 and 10.\n";
+        return -1;
+    }
+    if (sender.empty() || (int)sender.size() > MAX_SENDER_LEN) {
+        out << "Sender must be 1-" << MAX_SENDER_LEN << " characters.\n";
+        return -1;
+    }
+    if (message.empty() || (int)message.size() > MAX_MESSAGE_LEN) {
+        out << "Message must be 1-" << MAX_MESSAGE_LEN << " characters.\n";
+        return -1;
+    }
+    Packet* p = makePacket(priority, sender, message);
+    int walked = insertPacket(p);
+    out << "Packet " << p->id << " added.\n";
+    return walked;
+}
+
+// Send the packet at the front of the list. Returns false if the queue is empty.
+bool sendNextPacket(ostream& out) {
+    if (head == nullptr) {
+        out << "Nothing to send. The queue is empty.\n";
+        return false;
+    }
+    Packet* p = takeOutPacket(head->id);
+    out << "SENT packet " << p->id << " (priority " << p->priority << ") from "
+        << p->sender << ": " << p->message << "\n";
+    delete p;
+    return true;
+}
+
+// Send every packet. Returns how many were sent.
+int sendAllPackets(ostream& out) {
+    if (head == nullptr) {
+        out << "Nothing to send. The queue is empty.\n";
+        return 0;
+    }
+    int sent = 0;
+    while (head != nullptr) {
+        sendNextPacket(out);
+        sent++;
+    }
+    return sent;
+}
+
+// Show the packet that will be sent next, without removing it.
+bool peekPacket(ostream& out) {
+    if (head == nullptr) {
+        out << "Queue is empty.\n";
+        return false;
+    }
+    out << "Next to transmit: [ID " << head->id << ", priority " << head->priority << "] from "
+        << head->sender << " : \"" << head->message << "\"\n";
+    return true;
+}
+
+// Show the whole queue as a table.
+void showQueue(ostream& out) {
+    if (head == nullptr) {
+        out << "The queue is empty.\n";
+        return;
+    }
+    out << "Pos   ID    Priority    Sender      Message\n";
+    int pos = 1;
+    for (Packet* p = head; p != nullptr; p = p->next, pos++) {
+        out << setw(3) << pos << "   " << setw(4) << p->id << "    " << setw(3) << p->priority
+            << "         " << p->sender << "    " << p->message << "\n";
+    }
+    out << "[" << count << "/" << MAX_PACKETS << " slots used]\n";
+}
+
+// Cancel a waiting packet. Returns false if no packet has this ID.
+bool cancelPacket(ostream& out, int id) {
+    Packet* p = takeOutPacket(id);
+    if (p == nullptr) {
+        out << "No packet with ID " << id << " is waiting.\n";
+        return false;
+    }
+    delete p;
+    out << "Packet " << id << " cancelled.\n";
+    return true;
+}
+
+// Change a packet's priority. Returns how many were walked past, or -1 on failure.
+int changePriority(ostream& out, int id, int newPriority) {
+    if (!validPriority(newPriority)) {
+        out << "Priority must be between 1 and 10.\n";
+        return -1;
+    }
+    Packet* p = takeOutPacket(id);
+    if (p == nullptr) {
+        out << "No packet with ID " << id << " is waiting.\n";
+        return -1;
+    }
+    p->priority = newPriority;
+    int walked = insertPacket(p);   // put it back in the right place
+    out << "Packet " << id << " now has priority " << newPriority << ".\n";
+    return walked;
+}
+
 // Add the built-in sample packets (stops early if the queue fills up).
-// Returns how many were added.
-int loadSamplePackets() {
+int loadSamples(ostream& out) {
     struct Sample { int priority; const char* sender; const char* message; };
     const Sample data[] = {
         {3, "Alice", "Weekly report attached"},
@@ -125,40 +238,8 @@ int loadSamplePackets() {
         insertPacket(makePacket(s.priority, s.sender, s.message));
         added++;
     }
+    out << "Loaded " << added << " sample packets (arrival order differs from transmit order).\n";
     return added;
-}
-
-// ----------------------------------------------------------------------------
-//  JSON helpers (used by the web bridge)
-// ----------------------------------------------------------------------------
-string jsonEscape(const string& s) {
-    string out;
-    for (char c : s) {
-        if (c == '"') out += "\\\"";
-        else if (c == '\\') out += "\\\\";
-        else if (c == '\n') out += "\\n";
-        else if (c == '\t') out += "\\t";
-        else out += c;
-    }
-    return out;
-}
-
-string quoted(const string& s) { return "\"" + jsonEscape(s) + "\""; }
-
-string packetJson(const Packet* p) {
-    return "{\"id\":" + to_string(p->id) + ",\"priority\":" + to_string(p->priority) +
-           ",\"sender\":" + quoted(p->sender) + ",\"message\":" + quoted(p->message) + "}";
-}
-
-string queueJson() {
-    string s = "{\"count\":" + to_string(count) + ",\"capacity\":" + to_string(MAX_PACKETS) + ",\"packets\":[";
-    bool first = true;
-    for (Packet* p = head; p != nullptr; p = p->next) {
-        if (!first) s += ",";
-        first = false;
-        s += packetJson(p);
-    }
-    return s + "]}";
 }
 
 // ----------------------------------------------------------------------------
@@ -205,6 +286,21 @@ vector<TestResult> runTests() {
     return results;
 }
 
+// Print the test results in the same layout the console menu uses.
+void printTests(ostream& out, const vector<TestResult>& results) {
+    out << "===================== TEST CASES =====================\n\n";
+    for (const TestResult& t : results) {
+        out << "TC" << t.no << " " << t.name << "\n"
+            << "    Input:    " << t.input << "\n"
+            << "    Expected: " << t.expected << "\n"
+            << "    Actual:   " << t.actual << "\n"
+            << "    Result:   " << (t.pass ? "PASS" : "FAIL") << "\n\n";
+    }
+    int passed = 0;
+    for (const TestResult& t : results) if (t.pass) passed++;
+    out << "Tests finished: " << passed << " of " << results.size() << " passed.\n\n";
+}
+
 // ----------------------------------------------------------------------------
 //  Timing experiment: how long does it take to build a queue of n packets?
 //  Only the inserting is timed. Creating the random numbers is not.
@@ -248,6 +344,53 @@ vector<TimingRow> runTiming() {
 
     head = savedHead; count = savedCount; nextId = savedNextId;
     return rows;
+}
+
+// Print the timing results in the same layout the console menu uses.
+void printTiming(ostream& out, const vector<TimingRow>& rows) {
+    out << "=============== TIMING EXPERIMENT ===============\n";
+    out << "Time for one build of n packets (microseconds, mean of 3 runs)\n\n";
+    out << "     n     run 1     run 2     run 3      mean\n";
+    out << fixed << setprecision(1);
+    for (const TimingRow& r : rows) {
+        out << setw(6) << r.n << setw(10) << r.runs[0] << setw(10) << r.runs[1]
+            << setw(10) << r.runs[2] << setw(10) << r.mean << "\n";
+    }
+    out.unsetf(ios::fixed);
+    out << "\n";
+}
+
+// ----------------------------------------------------------------------------
+//  JSON helpers (used by the web bridge)
+// ----------------------------------------------------------------------------
+string jsonEscape(const string& s) {
+    string out;
+    for (char c : s) {
+        if (c == '"') out += "\\\"";
+        else if (c == '\\') out += "\\\\";
+        else if (c == '\n') out += "\\n";
+        else if (c == '\t') out += "\\t";
+        else out += c;
+    }
+    return out;
+}
+
+string quoted(const string& s) { return "\"" + jsonEscape(s) + "\""; }
+
+string packetJson(const Packet* p) {
+    return "{\"id\":" + to_string(p->id) + ",\"priority\":" + to_string(p->priority) +
+           ",\"sender\":" + quoted(p->sender) + ",\"message\":" + quoted(p->message) + "}";
+}
+
+string queueJson() {
+    string s = "{\"count\":" + to_string(count) + ",\"capacity\":" + to_string(MAX_PACKETS) + ",\"packets\":[";
+    bool first = true;
+    for (Packet* p = head; p != nullptr; p = p->next) {
+        if (!first) s += ",";
+        first = false;
+        s += packetJson(p);
+    }
+    return s + "]}";
 }
 
 #endif

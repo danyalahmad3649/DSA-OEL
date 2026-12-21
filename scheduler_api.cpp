@@ -2,13 +2,15 @@
 // Lets the web page use the real C++ scheduler.
 // It reads one command per line from stdin (fields separated by TAB)
 // and writes one JSON line per command to stdout.
+// Each reply has "console": the exact text the console menu would print.
 // The Python bridge (server.py) is the only thing that talks to it.
 
 #include "packet_queue.h"
 
-string reply(bool ok, const string& message, const string& extra = "") {
+// Build the JSON reply. `console` is the text shown in the page's console box.
+string reply(bool ok, const string& console, const string& extra = "") {
     return string("{\"ok\":") + (ok ? "true" : "false") +
-           ",\"message\":" + quoted(message) +
+           ",\"console\":" + quoted(console) +
            ",\"queue\":" + queueJson() + extra + "}";
 }
 
@@ -45,102 +47,71 @@ int main() {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         vector<string> f = splitTabs(line);
         string cmd = f[0];
+        ostringstream buf;      // everything the action would print goes here
         string out;
 
         if (cmd == "QUIT") {
             break;
+
         } else if (cmd == "STATE") {
-            out = reply(true, "Queue loaded.");
+            out = reply(true, "");
 
         } else if (cmd == "ADD") {                       // ADD, priority, sender, message
-            int priority;
-            if (f.size() < 4 || !toInt(f[1], priority) || !validPriority(priority))
-                out = reply(false, "Priority must be a whole number from 1 to 10.");
-            else if (f[2].empty() || (int)f[2].size() > MAX_SENDER_LEN)
-                out = reply(false, "Sender must be 1 to 20 characters.");
-            else if (f[3].empty() || (int)f[3].size() > MAX_MESSAGE_LEN)
-                out = reply(false, "Message must be 1 to 60 characters.");
-            else if (isFull())
-                out = reply(false, "Queue is full. Send a packet first.");
-            else {
-                Packet* p = makePacket(priority, f[2], f[3]);
-                int walked = insertPacket(p);
-                out = reply(true, "Packet " + to_string(p->id) + " added.",
-                            ",\"id\":" + to_string(p->id) + ",\"walked\":" + to_string(walked));
+            int priority = 0;
+            if (f.size() < 4 || !toInt(f[1], priority)) {
+                buf << "Priority must be a whole number from 1 to 10.\n";
+                out = reply(false, buf.str());
+            } else {
+                int walked = addPacket(buf, priority, f[2], f[3]);
+                if (walked < 0) out = reply(false, buf.str());
+                else out = reply(true, buf.str(),
+                                 ",\"id\":" + to_string(nextId - 1) + ",\"walked\":" + to_string(walked));
             }
 
         } else if (cmd == "SEND") {
-            if (head == nullptr) {
-                out = reply(false, "Nothing to send. The queue is empty.");
-            } else {
-                Packet* p = takeOutPacket(head->id);
-                string msg = "Sent packet " + to_string(p->id) + " (priority " + to_string(p->priority) +
-                             ") from " + p->sender + ": " + p->message;
-                out = reply(true, msg, ",\"packet\":" + packetJson(p));
-                delete p;
-            }
-
-        } else if (cmd == "PEEK") {
-            if (head == nullptr) {
-                out = reply(false, "Queue is empty.");
-            } else {
-                string msg = "Next to send: packet " + to_string(head->id) + " (priority " +
-                             to_string(head->priority) + ") from " + head->sender + ": " + head->message;
-                out = reply(true, msg, ",\"packet\":" + packetJson(head));
-            }
-
-        } else if (cmd == "SAMPLE") {
-            int added = loadSamplePackets();
-            out = reply(true, "Loaded " + to_string(added) +
-                        " sample packets (arrival order differs from transmit order).");
+            bool ok = sendNextPacket(buf);
+            out = reply(ok, buf.str());
 
         } else if (cmd == "SENDALL") {
-            if (head == nullptr) {
-                out = reply(false, "Nothing to send. The queue is empty.");
-            } else {
-                int sent = 0;
-                string list = "[";
-                while (head != nullptr) {
-                    Packet* p = takeOutPacket(head->id);
-                    if (sent > 0) list += ",";
-                    list += packetJson(p);
-                    sent++;
-                    delete p;
-                }
-                out = reply(true, to_string(sent) + " packets sent.", ",\"packets\":" + list + "]");
-            }
+            int sent = sendAllPackets(buf);
+            out = reply(sent > 0, buf.str());
+
+        } else if (cmd == "PEEK") {
+            bool ok = peekPacket(buf);
+            out = reply(ok, buf.str(), ok ? ",\"packet\":" + packetJson(head) : "");
+
+        } else if (cmd == "SHOW") {
+            showQueue(buf);
+            out = reply(true, buf.str());
+
+        } else if (cmd == "SAMPLE") {
+            loadSamples(buf);
+            out = reply(true, buf.str());
 
         } else if (cmd == "CANCEL") {                    // CANCEL, id
-            int id;
+            int id = 0;
             if (f.size() < 2 || !toInt(f[1], id)) {
-                out = reply(false, "Enter a valid packet ID.");
+                buf << "Enter a valid packet ID.\n";
+                out = reply(false, buf.str());
             } else {
-                Packet* p = takeOutPacket(id);
-                if (p == nullptr) out = reply(false, "No packet with ID " + to_string(id) + " is waiting.");
-                else { delete p; out = reply(true, "Packet " + to_string(id) + " cancelled."); }
+                out = reply(cancelPacket(buf, id), buf.str());
             }
 
         } else if (cmd == "PRIO") {                      // PRIO, id, new priority
-            int id, priority;
+            int id = 0, priority = 0;
             if (f.size() < 3 || !toInt(f[1], id) || !toInt(f[2], priority)) {
-                out = reply(false, "Enter a valid packet ID and priority.");
-            } else if (!validPriority(priority)) {
-                out = reply(false, "Priority must be a whole number from 1 to 10.");
+                buf << "Enter a valid packet ID and priority.\n";
+                out = reply(false, buf.str());
             } else {
-                Packet* p = takeOutPacket(id);
-                if (p == nullptr) {
-                    out = reply(false, "No packet with ID " + to_string(id) + " is waiting.");
-                } else {
-                    p->priority = priority;
-                    int walked = insertPacket(p);
-                    out = reply(true, "Packet " + to_string(id) + " now has priority " + to_string(priority) + ".",
-                                ",\"id\":" + to_string(id) + ",\"walked\":" + to_string(walked));
-                }
+                int walked = changePriority(buf, id, priority);
+                out = reply(walked >= 0, buf.str(),
+                            walked >= 0 ? ",\"id\":" + to_string(id) + ",\"walked\":" + to_string(walked) : "");
             }
 
         } else if (cmd == "TESTS") {
-            string list = "[";
             vector<TestResult> results = runTests();
+            printTests(buf, results);
+            string list = "[";
             for (size_t i = 0; i < results.size(); i++) {
                 const TestResult& t = results[i];
                 if (i > 0) list += ",";
@@ -148,21 +119,22 @@ int main() {
                         ",\"input\":" + quoted(t.input) + ",\"expected\":" + quoted(t.expected) +
                         ",\"actual\":" + quoted(t.actual) + ",\"pass\":" + (t.pass ? "true" : "false") + "}";
             }
-            out = reply(true, "Tests run.", ",\"tests\":" + list + "]");
+            out = reply(true, buf.str(), ",\"tests\":" + list + "]");
 
         } else if (cmd == "TIMING") {
-            string list = "[";
             vector<TimingRow> rows = runTiming();
+            printTiming(buf, rows);
+            string list = "[";
             for (size_t i = 0; i < rows.size(); i++) {
                 const TimingRow& r = rows[i];
                 if (i > 0) list += ",";
                 list += "{\"n\":" + to_string(r.n) + ",\"runs\":[" + num(r.runs[0]) + "," +
                         num(r.runs[1]) + "," + num(r.runs[2]) + "],\"mean\":" + num(r.mean) + "}";
             }
-            out = reply(true, "Timing done.", ",\"timing\":" + list + "]");
+            out = reply(true, buf.str(), ",\"timing\":" + list + "]");
 
         } else {
-            out = reply(false, "Unknown command.");
+            out = reply(false, "Unknown command.\n");
         }
 
         cout << out << "\n" << flush;
