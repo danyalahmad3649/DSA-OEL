@@ -81,9 +81,6 @@
 
   /* bottom panels */
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  select.fn { margin-bottom: 10px; }
-  pre.code { margin: 0; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 12.5px/1.55 Consolas, monospace; overflow: auto; height: 380px; }
-  pre.code .ln { color: #98A2B3; user-select: none; display: inline-block; width: 40px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; color: var(--muted); font-size: 12px; }
@@ -160,23 +157,11 @@
     </table>
   </section>
 
-  <div class="grid2">
-    <section class="panel">
-      <h2>Console · what the C++ program prints</h2>
-      <div class="toolbar" style="margin-bottom:10px"><button class="secondary small" id="btnClear">Clear console</button></div>
-      <div class="console" id="console"></div>
-    </section>
-
-    <section class="panel">
-      <h2>How the code works</h2>
-      <select class="fn" id="codeFn">
-        <option value="insertPacket">insertPacket: place a packet in priority order</option>
-        <option value="takeOutPacket">takeOutPacket: remove a packet by its ID</option>
-        <option value="makePacket">makePacket: create a new packet</option>
-      </select>
-      <pre class="code" id="code"></pre>
-    </section>
-  </div>
+  <section class="panel">
+    <h2>Console · what the C++ program prints</h2>
+    <div class="toolbar" style="margin-bottom:10px"><button class="secondary small" id="btnClear">Clear console</button></div>
+    <div class="console" id="console"></div>
+  </section>
 
   <div class="grid2">
     <section class="panel">
@@ -372,22 +357,6 @@ $('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], `Cancel pack
 $('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value],
   `Change priority of packet ${$('prioId').value} to ${$('prioNew').value}`, null);
 
-// ---- How the code works ---------------------------------------------------
-async function showCode() {
-  try {
-    const res = await fetch('/api/source?name=' + encodeURIComponent($('codeFn').value));
-    const data = await res.json();
-    const pre = $('code');
-    pre.replaceChildren();
-    data.code.split('\n').forEach((line, i) => {
-      pre.append(el('span', 'ln', String(data.startLine + i)), document.createTextNode(line + '\n'));
-    });
-  } catch (err) {
-    $('code').textContent = 'Cannot load the source. Is the server running?';
-  }
-}
-$('codeFn').onchange = showCode;
-
 // ---- Tests and timing -----------------------------------------------------
 $('btnTests').onclick = async () => {
   $('testSummary').textContent = 'Running...';
@@ -447,7 +416,6 @@ if (location.protocol === 'file:') {
   notice.textContent = 'This page must be opened through the server. Run run_ui.bat, then open http://127.0.0.1:8000 (do not double-click this file).';
 }
 consoleWrite('Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served.\n');
-showCode();
 run('STATE', [], null, null);
 </script>
 </body>

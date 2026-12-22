@@ -1,35 +1,34 @@
 """Local web bridge for the priority scheduler.
 
 - Serves the web page at http://127.0.0.1:8000
-- Forwards each button press to scheduler_api.exe (the C++ program)
-- Shows the C++ source of the main functions, so the page can explain the code
+- Passes each button press to scheduler_web.exe (the C++ program, built from
+  priority_scheduler_simple.cpp with -DWEB_API) and returns its answer
 
 Only Python's standard library is used. Nothing is sent over the internet.
 """
 import json
 import os
-import re
 import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-EXE = os.path.join(ROOT, "scheduler_api.exe")
+EXE = os.path.join(ROOT, "scheduler_web.exe")
 PORT = 8000
-COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "PEEK", "SHOW", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
-SOURCE_FUNCTIONS = {"insertPacket", "takeOutPacket", "makePacket"}
+COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "SHOW", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
 
 if not os.path.exists(EXE):
-    sys.exit("scheduler_api.exe not found. Build it first (run_ui.bat does this).")
+    sys.exit("scheduler_web.exe not found. Build it first (run_ui.bat does this).")
+
 
 def start_worker():
     return subprocess.Popen([EXE], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             text=True, encoding="utf-8", bufsize=1, cwd=ROOT)
 
 
-# One C++ process stays running. The lock makes sure only one command is in progress at a time.
+# One C++ process stays running. The lock makes sure only one command runs at a time.
 worker = start_worker()
 lock = threading.Lock()
 
@@ -54,15 +53,6 @@ def ask_cpp(cmd, args):
         return ""
 
 
-def read_function(name):
-    """Return the source text of one function from packet_queue.h."""
-    with open(os.path.join(ROOT, "packet_queue.h"), encoding="utf-8") as f:
-        lines = f.read().split("\n")
-    start = next(i for i, line in enumerate(lines) if re.match(r"^[A-Za-z].*\b" + name + r"\(", line))
-    end = next(i for i in range(start, len(lines)) if lines[i] == "}")
-    return {"name": name, "startLine": start + 1, "code": "\n".join(lines[start:end + 1])}
-
-
 class Handler(BaseHTTPRequestHandler):
     def _send(self, status, body, content_type):
         data = body.encode("utf-8") if isinstance(body, str) else body
@@ -73,16 +63,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        url = urlparse(self.path)
-        if url.path == "/":
+        if urlparse(self.path).path == "/":
             with open(os.path.join(ROOT, "ui", "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
-        elif url.path == "/api/source":
-            name = parse_qs(url.query).get("name", [""])[0]
-            if name not in SOURCE_FUNCTIONS:
-                self._send(400, '{"error":"unknown function"}', "application/json")
-            else:
-                self._send(200, json.dumps(read_function(name)), "application/json")
         else:
             self._send(404, "Not found", "text/plain")
 
