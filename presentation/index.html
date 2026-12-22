@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priority-Based Message Scheduling · DSA Lab 12</title>
+<style>
+  :root {
+    --bg: #0B1220; --bg2: #111B2E; --card: #162238; --line: #263653;
+    --text: #EEF3FA; --muted: #97A6BD;
+    --cyan: #38BDF8; --amber: #FBBF24; --green: #34D399; --red: #F87171; --blue: #3B82F6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide { position: absolute; inset: 0; padding: 6vh 7vw; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateX(40px); transition: opacity .5s, transform .5s; pointer-events: none; }
+  .slide.on { opacity: 1; transform: none; pointer-events: auto; }
+  .slide.back { transform: translateX(-40px); }
+  .tag { color: var(--cyan); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; font-size: 14px; }
+  h1 { font-size: clamp(44px, 6.4vw, 92px); line-height: 1.02; margin: 14px 0 18px; letter-spacing: -.03em; max-width: 14ch; }
+  h2 { font-size: clamp(34px, 4.4vw, 60px); line-height: 1.08; margin: 12px 0 22px; letter-spacing: -.02em; }
+  p { font-size: clamp(18px, 1.9vw, 26px); line-height: 1.5; color: var(--muted); margin: 0 0 16px; max-width: 900px; }
+  .hi { color: var(--text); font-weight: 600; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: stretch; margin-top: 14px; }
+  .card { flex: 1 1 260px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 22px; }
+  .card p { font-size: 18px; margin: 0; }
+  .big { font-family: Consolas, "Cascadia Mono", monospace; font-size: clamp(40px, 5vw, 72px); font-weight: 700; color: var(--cyan); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); color: var(--muted); font-size: 16px; margin: 4px 6px 4px 0; }
+  button { font: inherit; font-size: 18px; padding: 12px 20px; border-radius: 12px; border: 1px solid var(--cyan); background: var(--cyan); color: #04121F; font-weight: 700; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--cyan); }
+  button:hover { filter: brightness(1.1); }
+
+  /* nav */
+  .progress { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--cyan); width: 0; transition: width .4s; }
+  .counter { position: fixed; right: 26px; bottom: 18px; color: var(--muted); font: 15px Consolas, monospace; }
+  .hint { position: fixed; left: 26px; bottom: 18px; color: var(--muted); font-size: 14px; }
+  .arrowbtn { position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-size: 22px; padding: 0; }
+  .arrowbtn.l { left: 14px; } .arrowbtn.r { right: 14px; }
+
+  /* linked list visuals */
+  .lst { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+  .nd { min-width: 150px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: center; transition: all .4s; }
+  .nd b { display: block; font-size: 30px; font-family: Consolas, monospace; }
+  .nd small { color: var(--muted); font-size: 15px; }
+  .nd.head { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(56,189,248,.18); }
+  .nd.look { border-color: var(--amber); background: #2A2411; }
+  .nd.pass { opacity: .42; }
+  .nd.new { border-color: var(--green); background: #10291F; }
+  .nd.gone { opacity: 0; transform: translateY(-30px); }
+  .ar { color: var(--muted); font-size: 30px; }
+  .nul { color: var(--muted); font: 18px Consolas, monospace; }
+  .lbl { color: var(--cyan); font: 700 13px Consolas, monospace; letter-spacing: .1em; margin-bottom: 4px; }
+
+  /* lanes */
+  .lane { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+  .lane .name { width: 190px; color: var(--muted); font-size: 18px; }
+  .msg { padding: 12px 16px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 18px; white-space: nowrap; transition: transform .8s ease; }
+  .msg.alert { border-color: var(--red); color: #FFD4D4; }
+
+  /* terminal */
+  .term { background: #050A14; border: 1px solid var(--line); border-radius: 16px; padding: 18px 24px; font: clamp(14px, 1.4vw, 18px)/1.5 Consolas, "Cascadia Mono", monospace; color: #D7E3F5; height: 46vh; overflow-y: auto; scrollbar-color: #263653 #050A14; white-space: pre-wrap; width: 100%; max-width: 1000px; }
+  .term .p { color: var(--cyan); }
+
+  /* bars */
+  .bars .r { display: grid; grid-template-columns: 170px 1fr 170px; gap: 16px; align-items: center; margin: 16px 0; font: 22px Consolas, monospace; }
+  .bars .t { height: 34px; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .bars .f { height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--cyan)); transition: width 1.1s cubic-bezier(.2,.8,.2,1); border-radius: 10px; }
+
+  /* tests */
+  .tc { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; font-size: 20px; opacity: 0; transform: translateX(-20px); transition: all .5s; }
+  .tc.on { opacity: 1; transform: none; }
+  .tick { width: 36px; height: 36px; border-radius: 50%; background: var(--green); color: #04160E; display: grid; place-items: center; font-weight: 900; flex: none; }
+  .tc span.n { color: var(--muted); font-size: 16px; }
+
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; margin-top: 20px; font-size: 24px; }
+  .team div small { display: block; color: var(--muted); font-size: 16px; }
+
+  @media (max-width: 800px) { .lane .name { width: 110px; font-size: 15px; } .bars .r { grid-template-columns: 110px 1fr 110px; font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1. Title -->
+  <section class="slide on">
+    <span class="tag">DSA Lab 12 · Project T3</span>
+    <h1>Priority-Based Message Scheduling</h1>
+    <p>A linked list that stays sorted by priority, built with insertion sort. The most urgent message always goes first.</p>
+    <div class="lst" id="titleList" style="margin-top:28px"></div>
+    <div class="team">
+      <div>Danyal Ahmad<small>25MDSWE487</small></div>
+      <div>Muhammad Saad<small>25MDSWE472</small></div>
+    </div>
+  </section>
+
+  <!-- 2. Problem -->
+  <section class="slide">
+    <span class="tag">The problem</span>
+    <h2>First come, first served is not always fair</h2>
+    <p>Messages wait to be sent over one channel. Which one goes next?</p>
+    <div style="margin-top:8px">
+      <div class="lane"><div class="name">First come, first served</div><div id="fifo" style="display:flex;gap:12px"></div></div>
+      <div class="lane"><div class="name">Priority scheduling</div><div id="prio" style="display:flex;gap:12px"></div></div>
+    </div>
+    <div class="row"><button id="replayLanes">Replay</button></div>
+  </section>
+
+  <!-- 3. Idea -->
+  <section class="slide">
+    <span class="tag">Our idea</span>
+    <h2>A linked list, sorted as packets arrive</h2>
+    <p>Each packet is a node. Each node points to the next one. The <span class="hi">front node is always the next packet to send</span>.</p>
+    <div class="lst" id="ideaList"></div>
+    <div class="row">
+      <div class="card"><h3>Send</h3><p>Move the front pointer to the next node. One step.</p></div>
+      <div class="card"><h3>Insert</h3><p>Change two pointers. Nothing is shifted.</p></div>
+      <div class="card"><h3>Same priority?</h3><p>The new packet goes after the older ones. First come, first served.</p></div>
+    </div>
+  </section>
+
+  <!-- 4. Interactive insertion -->
+  <section class="slide">
+    <span class="tag">Try it</span>
+    <h2>Add a packet and watch it find its place</h2>
+    <p>Each step checks the next packet. The new packet goes in front of anything less urgent.</p>
+    <div class="lst" id="demoList"></div>
+    <div class="row" style="align-items:center">
+      <button id="addP7">Add priority 7</button>
+      <button id="addP5" class="ghost">Add priority 5</button>
+      <button id="sendNext" class="ghost">Send next</button>
+      <button id="resetDemo" class="ghost">Reset</button>
+    </div>
+    <p id="demoSay" style="margin-top:18px;min-height:60px;color:var(--text)"></p>
+  </section>
+
+  <!-- 5. Rules -->
+  <section class="slide">
+    <span class="tag">Two rules</span>
+    <h2>Urgent first. Equal? Arrival order.</h2>
+    <div class="row">
+      <div class="card"><h3>1 · Priority</h3><p>Priority 10 is the most urgent. Priority 10 is always sent before priority 9, and so on.</p></div>
+      <div class="card"><h3>2 · Ties</h3><p>Packets with the same priority are sent in the order they arrived. A new packet joins the end of its group.</p></div>
+    </div>
+    <div class="row"><span class="pill">Priority 1 to 10</span><span class="pill">Capacity 20 packets</span><span class="pill">Duplicate IDs are not possible</span></div>
+  </section>
+
+  <!-- 6. Live demo -->
+  <section class="slide">
+    <span class="tag">Live demo</span>
+    <h2>Terminal and browser show the same results</h2>
+    <div class="term" id="term"></div>
+    <div class="row"><button id="typeIt">Type it out</button><button class="ghost" id="clearTerm">Clear</button></div>
+  </section>
+
+  <!-- 7. Complexity -->
+  <section class="slide">
+    <span class="tag">Complexity</span>
+    <h2>Sending is always fast</h2>
+    <div class="row">
+      <div class="card"><div class="big">O(1)</div><h3>Send next</h3><p>The front node is removed. Nothing is searched.</p></div>
+      <div class="card"><div class="big">O(n)</div><h3>Add a packet</h3><p>It walks past the packets that are more urgent than it.</p></div>
+      <div class="card"><div class="big">O(n²)</div><h3>Build n packets</h3><p>Each insert can walk far. This is the worst case.</p></div>
+    </div>
+    <p style="margin-top:20px">n = number of packets waiting. Memory: one node per packet, O(n).</p>
+  </section>
+
+  <!-- 8. Timing -->
+  <section class="slide">
+    <span class="tag">Timing experiment</span>
+    <h2>Time grows fast as the queue grows</h2>
+    <p>Mean of 3 runs. Only the inserting is timed. <span class="hi">std::chrono</span> measures it.</p>
+    <div class="bars" id="bars" style="margin-top:14px"></div>
+  </section>
+
+  <!-- 9. Tests -->
+  <section class="slide">
+    <span class="tag">Testing</span>
+    <h2>4 of 4 test cases pass</h2>
+    <div id="tests"></div>
+  </section>
+
+  <!-- 10. Limits -->
+  <section class="slide">
+    <span class="tag">Limits and next steps</span>
+    <h2>What we would improve</h2>
+    <div class="row">
+      <div class="card"><h3>Starvation</h3><p>Low-priority packets can wait forever. Fix: raise priority the longer a packet waits.</p></div>
+      <div class="card"><h3>Tail pointer</h3><p>Equal priorities walk the whole list. A tail pointer makes that faster.</p></div>
+      <div class="card"><h3>Real routers</h3><p>They use heaps or one queue per priority. Those scale better than a list.</p></div>
+    </div>
+  </section>
+
+  <!-- 11. Thanks -->
+  <section class="slide">
+    <span class="tag">Thank you</span>
+    <h2>Questions?</h2>
+    <p>One file of C++. A terminal menu, a browser page, 4 tests, and a timing experiment.</p>
+    <div class="team">
+      <div>Danyal Ahmad<small>25MDSWE487</small></div>
+      <div>Muhammad Saad<small>25MDSWE472</small></div>
+    </div>
+  </section>
+
+</div>
+
+<button class="arrowbtn l" id="prev" aria-label="Previous">‹</button>
+<button class="arrowbtn r" id="next" aria-label="Next">›</button>
+<div class="progress" id="progress"></div>
+<div class="hint">← → to move · F for full screen</div>
+<div class="counter" id="counter"></div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+
+function show(i) {
+  if (i < 0 || i >= slides.length) return;
+  const prev = cur;
+  slides[prev].classList.remove('on');
+  slides[prev].classList.toggle('back', i < prev);
+  cur = i;
+  slides[cur].classList.remove('back');
+  slides[cur].classList.add('on');
+  document.getElementById('progress').style.width = ((cur + 1) / slides.length * 100) + '%';
+  document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+  history.replaceState(null, '', '#' + (cur + 1));
+  onEnter(cur);
+}
+document.getElementById('prev').onclick = () => show(cur - 1);
+document.getElementById('next').onclick = () => show(cur + 1);
+document.addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+  if (e.key === 'f' || e.key === 'F') {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
+  }
+});
+let touchX = null;
+document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; });
+document.addEventListener('touchend', (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) show(dx < 0 ? cur + 1 : cur - 1);
+  touchX = null;
+});
+
+// ---- Small helpers for the visuals ----
+function node(p, id, extra = '') {
+  const d = document.createElement('div');
+  d.className = 'nd ' + extra;
+  d.innerHTML = `<b>P${p}</b><small>packet #${id}</small>`;
+  return d;
+}
+function arrow() { const a = document.createElement('span'); a.className = 'ar'; a.textContent = '→'; return a; }
+function nul() { const a = document.createElement('span'); a.className = 'nul'; a.textContent = 'NULL'; return a; }
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ---- Title list: nodes slide in ----
+(function titleList() {
+  const box = document.getElementById('titleList');
+  [9, 7, 5, 3].forEach((p, i) => {
+    const n = node(p, i + 1, i === 0 ? 'head' : '');
+    n.style.opacity = 0;
+    box.append(n);
+    if (i < 3) box.append(arrow());
+    setTimeout(() => { n.style.opacity = 1; }, 300 + i * 260);
+  });
+  box.append(nul());
+})();
+
+// ---- Slide 2: two lanes ----
+const messages = [
+  { who: 'Newsletter', p: 1 },
+  { who: 'Server alert', p: 9, alert: true },
+  { who: 'Weekly report', p: 3 },
+];
+function drawLanes() {
+  const fifo = document.getElementById('fifo');
+  const prio = document.getElementById('prio');
+  fifo.replaceChildren(); prio.replaceChildren();
+  messages.forEach(m => {
+    const a = document.createElement('div'); a.className = 'msg' + (m.alert ? ' alert' : '');
+    a.textContent = `${m.who} (P${m.p})`; fifo.append(a);
+  });
+  const ordered = [...messages].sort((a, b) => b.p - a.p);
+  ordered.forEach(m => {
+    const b = document.createElement('div'); b.className = 'msg' + (m.alert ? ' alert' : '');
+    b.textContent = `${m.who} (P${m.p})`; prio.append(b);
+  });
+}
+document.getElementById('replayLanes').onclick = drawLanes;
+
+// ---- Slide 3: idea list ----
+(function ideaList() {
+  const box = document.getElementById('ideaList');
+  [9, 5, 3].forEach((p, i) => {
+    box.append(node(p, i + 1, i === 0 ? 'head' : ''));
+    box.append(arrow());
+  });
+  box.append(nul());
+})();
+
+// ---- Slide 4: interactive insertion ----
+let demo = [];
+let demoNext = 4;
+function drawDemo(look = [], passed = [], added = null, headFirst = true) {
+  const box = document.getElementById('demoList');
+  box.replaceChildren();
+  demo.forEach((n, i) => {
+    const cls = [i === 0 && headFirst ? 'head' : '', look.includes(n.id) ? 'look' : '', passed.includes(n.id) ? 'pass' : '', added === n.id ? 'new' : '']
+      .filter(Boolean).join(' ');
+    box.append(node(n.p, n.id, cls));
+    box.append(arrow());
+  });
+  box.append(nul());
+}
+function resetDemo() {
+  demo = [{ p: 9, id: 1 }, { p: 5, id: 2 }, { p: 3, id: 3 }, { p: 1, id: 4 }];
+  demoNext = 5;
+  drawDemo();
+  document.getElementById('demoSay').textContent = 'Press a button to add a packet.';
+}
+let busy = false;
+async function addDemo(priority) {
+  if (busy) return;
+  if (demo.length >= 8) { document.getElementById('demoSay').textContent = 'This is a demo. Press Reset to start again.'; return; }
+  busy = true;
+  const id = demoNext++;
+  const say = document.getElementById('demoSay');
+  let front = [];
+  let i = 0;
+  if (demo.length === 0 || priority > demo[0].p) {
+    drawDemo([demo[0]?.id].filter(Boolean));
+    await sleep(500);
+    demo.unshift({ p: priority, id });
+    drawDemo([], [], id);
+    say.textContent = `P${priority} is more urgent than the front packet, so it goes to the front.`;
+    busy = false; return;
+  }
+  say.textContent = `Start at the front. Is the next packet at least as urgent as P${priority}?`;
+  while (i + 1 < demo.length && demo[i + 1].p >= priority) {
+    drawDemo([demo[i + 1].id], front.slice());
+    say.textContent = `P${demo[i + 1].p} is at least as urgent as P${priority}. Walk past it.`;
+    await sleep(700);
+    front.push(demo[i].id);
+    i++;
+  }
+  drawDemo([demo[i].id], front.slice());
+  say.textContent = i + 1 < demo.length
+    ? `P${demo[i + 1].p} is less urgent than P${priority}. Stop here.`
+    : `No more packets. Add it at the end.`;
+  await sleep(700);
+  demo.splice(i + 1, 0, { p: priority, id });
+  drawDemo([], front.slice(), id);
+  say.textContent = priority === demo[i].p
+    ? `Added after the older P${priority}. Equal priorities keep their arrival order.`
+    : `Added. P${priority} is in its place.`;
+  busy = false;
+}
+function sendDemo() {
+  if (busy || demo.length === 0) return;
+  const gone = demo.shift();
+  drawDemo();
+  document.getElementById('demoSay').textContent = `Sent packet #${gone.id} (P${gone.p}). The next packet is now at the front.`;
+}
+document.getElementById('addP7').onclick = () => addDemo(7);
+document.getElementById('addP5').onclick = () => addDemo(5);
+document.getElementById('sendNext').onclick = sendDemo;
+document.getElementById('resetDemo').onclick = resetDemo;
+resetDemo();
+
+// ---- Slide 6: typed terminal ----
+const script = [
+  ['$ scheduler', ''],
+  ['Choose: 1', 'Priority (1-10): 3\nSender name: Alice\nMessage: Weekly report\nPacket 1 added.'],
+  ['Choose: 1', 'Priority (1-10): 9\nSender name: Server-1\nMessage: ALERT: disk almost full\nPacket 2 added.'],
+  ['Choose: 4', 'Pos   ID    Priority    Sender      Message\n  1      2      9         Server-1    ALERT: disk almost full\n  2      1      3         Alice       Weekly report\n[2/20 slots used]'],
+  ['Choose: 2', 'SENT packet 2 (priority 9) from Server-1: ALERT: disk almost full'],
+  ['Choose: 7', 'TC1 Normal: mixed priorities ... PASS\nTC2 Boundary: remove from empty queue ... PASS\nTC3 Invalid: priority out of range ... PASS\nTC4 Challenging: queue capacity ... PASS\nTests finished: 4 of 4 passed.'],
+];
+let typing = false;
+async function typeTerm() {
+  if (typing) return;
+  typing = true;
+  const term = document.getElementById('term');
+  term.textContent = '';
+  for (const [prompt, out] of script) {
+    const p = document.createElement('span'); p.className = 'p'; term.append(p);
+    for (const ch of prompt + '\n') { p.textContent += ch; term.scrollTop = term.scrollHeight; await sleep(25); }
+    const o = document.createElement('span'); term.append(o);
+    if (out) {
+      for (const ch of out + '\n\n') { o.textContent += ch; term.scrollTop = term.scrollHeight; await sleep(8); }
+    }
+  }
+  typing = false;
+}
+document.getElementById('typeIt').onclick = typeTerm;
+document.getElementById('clearTerm').onclick = () => { document.getElementById('term').textContent = ''; };
+
+// ---- Slide 8: timing bars ----
+const timing = [
+  { n: 100, mean: 97.7 },
+  { n: 500, mean: 646.7 },
+  { n: 1000, mean: 2262.2 },
+];
+(function drawBars() {
+  const box = document.getElementById('bars');
+  const max = Math.max(...timing.map(t => t.mean));
+  timing.forEach(t => {
+    const r = document.createElement('div'); r.className = 'r';
+    r.innerHTML = `<span>n = ${t.n}</span><div class="t"><div class="f" data-w="${(t.mean / max * 100).toFixed(1)}"></div></div><span>${t.mean.toFixed(1)} µs</span>`;
+    box.append(r);
+  });
+})();
+
+// ---- Slide 9: tests appear one by one ----
+const tests = [
+  ['TC1', 'Normal: mixed priorities', 'expected 2 1 3 · actual 2 1 3'],
+  ['TC2', 'Boundary: empty queue', 'nothing removed'],
+  ['TC3', 'Invalid: priority out of range', 'false false'],
+  ['TC4', 'Challenging: queue capacity', 'true, 20 waiting'],
+];
+(function drawTests() {
+  const box = document.getElementById('tests');
+  tests.forEach(([no, name, detail]) => {
+    const d = document.createElement('div'); d.className = 'tc';
+    d.innerHTML = `<div class="tick">✓</div><div><b>${no} · ${name}</b><br><span class="n">${detail}</span></div>`;
+    box.append(d);
+  });
+})();
+
+// Runs when a slide appears
+function onEnter(i) {
+  if (slides[i].querySelector('.f')) {
+    slides[i].querySelectorAll('.f').forEach(f => { f.style.width = '0'; setTimeout(() => { f.style.width = f.dataset.w + '%'; }, 150); });
+  }
+  if (slides[i].querySelector('.tc')) {
+    slides[i].querySelectorAll('.tc').forEach((t, k) => setTimeout(() => t.classList.add('on'), 200 + k * 350));
+  }
+  if (i === 1) drawLanes();
+  if (i !== 9) slides[9]?.querySelectorAll('.tc').forEach(t => t.classList.remove('on'));
+}
+
+// Start on the slide in the address bar (for example #4), otherwise slide 1.
+const startAt = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+show(startAt);
+</script>
+</body>
+</html>
