@@ -1,5 +1,5 @@
 @echo off
-rem Builds the C++ programs into ..\build and starts the web page at http://127.0.0.1:8000
+rem Builds the C++ programs into ..\build and starts the web page at http://127.0.0.1:8001
 cd /d "%~dp0"
 
 if not exist "..\build" mkdir "..\build"
@@ -12,6 +12,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8000"
+start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8001"
 python server.py
 pause

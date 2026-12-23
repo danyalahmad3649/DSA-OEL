@@ -3,193 +3,341 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Priority Scheduler · DSA Lab 12 T3</title>
+<title>PriorityQ · Priority Message Scheduler · DSA Lab 12 T3</title>
+<link rel="icon" href="data:,">
 <style>
   :root {
-    --bg: #F4F6F9;
-    --panel: #FFFFFF;
-    --line: #DCE1E8;
-    --text: #1B2430;
-    --muted: #667085;
-    --blue: #2F6FDB;
-    --blue-tint: #E3ECFB;
+    --bg: #F6F3EF;
+    --card: #FFFFFF;
+    --ink: #141B2B;
+    --muted: #6B7280;
+    --line: #E9E3DB;
+    --orange: #F26A1B;
+    --orange-2: #FFA63D;
+    --orange-tint: #FFEBDC;
+    --navy: #0E2A47;
+    --navy-2: #1D5A8A;
     --green: #15803D;
-    --green-tint: #DCF5E4;
-    --grey: #E6E9EF;
-    --amber: #D98E04;
+    --green-tint: #DDF5E5;
     --red: #B42318;
-    --term-bg: #0F1722;
-    --term-text: #D7E0EA;
-    --term-dim: #7B8794;
-    --term-cmd: #7DD3FC;
+    --shadow: 0 18px 40px -18px rgba(20, 27, 43, .25);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
-  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-  header h1 { font-size: 18px; font-weight: 600; margin: 0; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grey); border: 1px solid var(--muted); }
-  .dot.on { background: var(--green); border-color: var(--green); }
-  .dot.off { background: var(--red); border-color: var(--red); }
-  main { padding: 20px 24px 40px; display: grid; gap: 16px; max-width: 1280px; margin: 0 auto; }
-  .notice { background: #FFF7E6; border: 1px solid #F5C77E; color: #7A4B00; padding: 10px 14px; border-radius: 8px; display: none; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
-  .panel h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .toolbar .sep { width: 1px; height: 28px; background: var(--line); margin: 0 6px; }
-  .toolbar label { color: var(--muted); font-size: 12px; }
-  input, select { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--text); }
-  input[type=number] { width: 72px; }
-  input.wide { width: 170px; }
-  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; white-space: nowrap; }
-  button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
-  button.secondary.active { background: var(--blue-tint); color: var(--blue); border-color: var(--blue); }
-  button.small { padding: 4px 9px; font-size: 12px; }
-  button:hover { filter: brightness(.95); }
-  button:disabled { opacity: .5; cursor: default; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow-x: hidden; }
+  h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0; }
+  section[id] { scroll-margin-top: 80px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
 
-  /* the linked list */
-  .summary { margin: 0 0 12px; color: var(--muted); min-height: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; min-height: 96px; }
-  .head-label { font: 600 11px Consolas, monospace; color: var(--blue); letter-spacing: .08em; }
-  .arrow { color: var(--muted); font-size: 18px; }
-  .null { font: 12px Consolas, monospace; color: var(--muted); }
-  .node { display: flex; width: 190px; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .node .data { flex: 1; padding: 9px 12px; min-width: 0; }
-  .node .ptr { width: 36px; border-left: 1px solid var(--line); display: grid; place-items: center; color: var(--blue); background: #FAFBFC; }
-  .node.head { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-tint); }
-  .node.passed { background: var(--grey); }
-  .node.placed { background: var(--green-tint); border-color: var(--green); }
-  .topline { display: flex; justify-content: space-between; align-items: baseline; }
-  .pri { font: 700 20px Consolas, monospace; }
-  .id { font: 11px Consolas, monospace; color: var(--muted); }
-  .bar { height: 4px; background: var(--line); border-radius: 2px; margin: 6px 0 8px; }
-  .bar i { display: block; height: 100%; background: var(--blue); border-radius: 2px; }
-  .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .msg { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .queue-table { display: none; }
-  .queue-table.show { display: table; }
-  .chain.hide { display: none; }
+  /* ---------- navigation ---------- */
+  nav { position: sticky; top: 0; z-index: 20; background: rgba(246, 243, 239, .86); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(233, 227, 219, .7); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+  .logo b { color: var(--orange); }
+  .links { display: flex; gap: 28px; }
+  .links a { color: var(--ink); text-decoration: none; font-size: 14px; padding: 4px 0; border-bottom: 2px solid transparent; }
+  .links a:hover, .links a.on { color: var(--orange); border-color: var(--orange); }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #C9CED8; }
+  .dot.on { background: var(--green); animation: pulse 2s infinite; }
+  .dot.off { background: var(--red); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, .45); } 80%, 100% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); } }
 
-  /* the console: looks like the terminal the C++ program runs in */
-  .console { background: var(--term-bg); color: var(--term-text); border-radius: 8px; padding: 12px 14px; height: 380px; overflow: auto; font: 12.5px/1.55 Consolas, "Cascadia Mono", monospace; }
-  .console .cmd { color: var(--term-cmd); margin-top: 8px; }
-  .console .cmd:first-child { margin-top: 0; }
-  .console .out { white-space: pre-wrap; margin: 0; }
-  .console .info { color: var(--term-dim); }
+  /* ---------- buttons and inputs ---------- */
+  button, .btn { font: inherit; font-weight: 600; border: 1.5px solid var(--orange); background: var(--orange); color: #fff; border-radius: 99px; padding: 10px 20px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: transform .15s, box-shadow .15s, background .15s; }
+  button:hover, .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px rgba(242, 106, 27, .8); }
+  button.ghost, .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+  button.ghost.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.small { padding: 6px 14px; font-size: 13px; }
+  input, select { font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; min-width: 0; }
+  input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid var(--orange-2); outline-offset: 2px; }
 
-  /* bottom panels */
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; color: var(--muted); font-size: 12px; }
-  .mono { font-family: Consolas, monospace; font-size: 12px; }
-  .pass { color: var(--green); font-weight: 600; }
-  .fail { color: var(--red); font-weight: 600; }
-  .timebar { display: grid; grid-template-columns: 80px 1fr 90px; gap: 10px; align-items: center; margin: 8px 0; font: 13px Consolas, monospace; }
-  .timebar i { display: block; height: 14px; background: var(--blue); border-radius: 3px; }
-  .hint { color: var(--muted); margin: 8px 0 0; }
-  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  /* ---------- hero ---------- */
+  .hero { overflow: hidden; }  /* packets fly past the edge */
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.2fr); gap: 16px; align-items: center; min-height: 640px; padding-top: 28px; padding-bottom: 28px; }
+  .kicker { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .kicker i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+  .hero h1 { font-size: clamp(38px, 5.2vw, 66px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; margin: 16px 0 18px; }
+  .hero h1 span { display: block; color: var(--orange); }
+  .lead { color: var(--muted); max-width: 440px; font-size: 16px; margin: 0 0 26px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 18px 38px; margin-top: 36px; }
+  .stats b { display: block; font-size: 28px; line-height: 1.1; }
+  .stats small { color: var(--muted); font-size: 12px; }
+  .next { display: inline-flex; align-items: center; gap: 14px; margin-top: 30px; background: var(--card); border-radius: 18px; padding: 12px 20px 12px 12px; box-shadow: var(--shadow); min-width: 290px; max-width: 100%; }
+  .next .badge { width: 62px; height: 62px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 20px; background: linear-gradient(140deg, var(--navy), var(--orange)); flex: none; }
+  .next div { min-width: 0; }
+  .next small { display: block; color: var(--muted); font-size: 12px; }
+  .next strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+
+  /* the hero visual: a fixed 640x600 stage, scaled to fit its column */
+  .stage-box { position: relative; width: 100%; aspect-ratio: 640 / 600; }
+  .stage { position: absolute; top: 0; left: 0; width: 640px; height: 600px; transform-origin: top left; }
+  .glow { position: absolute; left: 70px; top: 60px; width: 420px; height: 470px; background: radial-gradient(closest-side, rgba(255, 166, 61, .42), rgba(255, 166, 61, 0)); }
+  .ring { position: absolute; inset: 0; width: 640px; height: 600px; overflow: visible; pointer-events: none; }
+  .ring.back { z-index: 1; }
+  .ring.front { z-index: 4; }
+  .ring text { font-size: 15px; font-weight: 600; fill: #fff; letter-spacing: .08em; }
+  .stack { position: absolute; z-index: 2; left: 140px; top: 90px; width: 280px; height: 440px; perspective: 1100px; }
+  .slab { position: absolute; left: 0; top: 0; width: 280px; height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 16px; color: #fff; border-radius: 14px; box-shadow: 0 16px 24px -14px rgba(14, 42, 71, .6); transition: transform .8s cubic-bezier(.3, 1.3, .5, 1), opacity .6s; }
+  .slab::after { content: ""; position: absolute; left: 100%; top: 6px; bottom: 6px; width: 54px; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 11px); color: var(--c); opacity: .75; -webkit-mask: linear-gradient(90deg, #000, transparent); mask: linear-gradient(90deg, #000, transparent); }
+  .slab .p { font: 800 22px Consolas, monospace; width: 40px; }
+  .slab .t { font-size: 13px; line-height: 1.25; }
+  .slab .t small { display: block; opacity: .75; }
+  .slab.head { outline: 3px solid var(--orange-2); outline-offset: 3px; }
+  .head-tag { position: absolute; z-index: 5; left: 26px; top: 108px; font: 700 12px Consolas, monospace; color: var(--orange); letter-spacing: .1em; text-align: right; width: 100px; }
+  .feature { position: absolute; z-index: 5; right: 0; width: 190px; display: flex; gap: 12px; align-items: center; text-align: left; background: rgba(255, 255, 255, .94); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); text-decoration: none; animation: float 6s ease-in-out infinite; }
+  .feature .ic { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--orange-tint); color: var(--orange); display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .feature b { display: block; font-size: 13px; }
+  .feature small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+  .f1 { top: 26px; } .f2 { top: 190px; animation-delay: -2s; } .f3 { top: 470px; animation-delay: -4s; }
+  @keyframes float { 50% { transform: translateY(-10px); } }
+
+  /* ---------- sections ---------- */
+  .block { padding: 44px 0 0; }
+  .block h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -.02em; font-weight: 800; }
+  .block h2 span { color: var(--orange); }
+  .sub { color: var(--muted); margin: 4px 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+  .notice { display: none; background: #FFF4DA; border: 1px solid #F5C77E; color: #7A4B00; border-radius: 14px; padding: 12px 16px; margin-top: 16px; }
+
+  .controls { display: grid; grid-template-columns: 1.5fr 1fr 1.2fr; gap: 16px; margin-bottom: 16px; }
+  .controls h3 { font-size: 15px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row input.grow { flex: 1 1 130px; }
+  .row input[type=number] { width: 84px; }
+
+  .queue-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .summary { color: var(--muted); min-height: 22px; }
+  .meter { height: 8px; border-radius: 9px; background: var(--line); margin: 14px 0 20px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--navy-2), var(--orange)); transition: width .6s; }
+  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; min-height: 130px; }
+  .tag { font: 700 12px Consolas, monospace; color: var(--orange); letter-spacing: .1em; }
+  .null { font: 700 12px Consolas, monospace; color: var(--muted); border: 1.5px dashed #C9C1B6; border-radius: 8px; padding: 6px 10px; }
+  .link { width: 30px; height: 2px; position: relative; background: repeating-linear-gradient(90deg, var(--orange) 0 6px, transparent 6px 10px); background-size: 20px 2px; animation: flow .7s linear infinite; }
+  .link::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 8px solid var(--orange); border-right: 0; }
+  @keyframes flow { to { background-position: 20px 0; } }
+  .node { width: 176px; border-radius: 16px; overflow: hidden; background: #fff; border: 1.5px solid var(--line); transition: background .25s, border-color .25s, box-shadow .25s; }
+  .node .cap { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; color: #fff; }
+  .node .cap b { font: 800 20px Consolas, monospace; }
+  .node .cap small { font: 12px Consolas, monospace; opacity: .85; }
+  .node .body { padding: 9px 12px 11px; }
+  .node .who { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node .msg { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node.head { border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-tint); }
+  .node.passed { background: #ECE8E2; border-color: #C9C1B6; }
+  .node.placed { background: var(--green-tint); border-color: var(--green); box-shadow: 0 0 0 4px var(--green-tint); }
+  .ghost-node { position: fixed; z-index: 30; margin: 0; pointer-events: none; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .mono { font-family: Consolas, monospace; }
+  .hidden { display: none !important; }
+
+  .console { margin-top: 16px; background: #111A2B; color: #DCE4F0; border-radius: 16px; padding: 14px 16px; height: 260px; overflow: auto; font: 12.5px/1.55 Consolas, "Cascadia Mono", monospace; }
+  .console .cmd { color: var(--orange-2); margin-top: 8px; }
+  .console .out { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .tests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 18px; }
+  .test { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 16px; animation: rise .5s both; }
+  .test .mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--green-tint); color: var(--green); margin-bottom: 10px; }
+  .test.fail .mark { background: #FDE4E1; color: var(--red); }
+  .test b { display: block; font-size: 13.5px; }
+  .test small { display: block; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+  .chart { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; height: 230px; margin: 18px 0; }
+  .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
+  .col i { width: min(96px, 100%); height: 0; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--orange), var(--navy)); transition: height .9s cubic-bezier(.3, 1.2, .5, 1); }
+  .col b { font-size: 13px; }
+  .col span { color: var(--muted); font-size: 12px; }
+
+  footer { margin-top: 56px; padding: 26px 0 34px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 1000px) {
+    .links { display: none; }
+    .hero .wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .stage-box { max-width: 640px; margin: 0 auto; }
+    .controls { grid-template-columns: 1fr; }
+    .tests { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 16px; }
+    .status span:last-child { display: none; }
+    .card { padding: 16px; }
+    .stats { gap: 16px 26px; }
+    .tests { grid-template-columns: 1fr; }
+    .chain { flex-direction: column; align-items: stretch; }
+    .chain .tag, .chain .null { align-self: center; }
+    .node { width: 100%; }
+    .link { align-self: center; transform: rotate(90deg); width: 18px; margin: 4px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>Priority Scheduler</h1>
-    <p>DSA Lab 12 · Project T3 · linked list kept sorted by priority, written in C++</p>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#home">Priority<b>Q</b></a>
+    <div class="links">
+      <a href="#home" class="on">Home</a>
+      <a href="#queue">Queue</a>
+      <a href="#tests">Tests</a>
+      <a href="#timing">Timing</a>
+    </div>
+    <div class="status" role="status"><span class="dot" id="dot"></span><span id="statusText">Checking the server...</span></div>
   </div>
-  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking the server...</span></div>
+</nav>
+
+<header class="hero" id="home">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><i></i>DSA Lab 12 · Project T3 · Priority Message Scheduler</div>
+      <h1>Every Message <span>In Its Right Turn</span></h1>
+      <p class="lead">A linked list kept sorted by priority, written in C++. The most urgent packet is always at the front, and equal priorities leave in the order they arrived.</p>
+      <div class="cta">
+        <a class="btn" href="#queue">Try the scheduler &rarr;</a>
+        <button class="ghost" id="btnDemo">&#9654; Watch it sort</button>
+      </div>
+      <div class="stats">
+        <div><b>10</b><small>Priority levels</small></div>
+        <div><b>20</b><small>Packet capacity</small></div>
+        <div><b>4</b><small>Test cases</small></div>
+        <div><b>O(1)</b><small>To send the next one</small></div>
+      </div>
+      <div class="next">
+        <span class="badge" id="nextBadge">&ndash;</span>
+        <div>
+          <small>Next to send (live)</small>
+          <strong id="nextWho">The queue is empty</strong>
+          <small id="nextMsg">Add a packet to begin</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-box" id="stageBox">
+      <div class="stage" id="stage">
+        <div class="glow" aria-hidden="true"></div>
+        <svg class="ring back" viewBox="0 0 640 600" aria-hidden="true">
+          <path d="M22 385 A 262 82 -9 0 1 540 303" fill="none" stroke="#FFC078" stroke-width="22" stroke-linecap="round"/>
+        </svg>
+        <div class="stack" id="stack" aria-hidden="true"></div>
+        <div class="head-tag" aria-hidden="true">HEAD &rarr;</div>
+        <svg class="ring front" viewBox="0 0 640 600" aria-hidden="true">
+          <defs><linearGradient id="rib" x1="0" x2="1"><stop offset="0" stop-color="#FFA63D"/><stop offset=".5" stop-color="#F26A1B"/><stop offset="1" stop-color="#FFA63D"/></linearGradient></defs>
+          <path id="ribbon" d="M22 385 A 262 82 -9 0 0 540 303" fill="none" stroke="url(#rib)" stroke-width="34" stroke-linecap="round"/>
+          <text dy="5"><textPath id="ribbonText" href="#ribbon" startOffset="0">INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT</textPath></text>
+        </svg>
+        <a class="feature f1" href="#queue"><span class="ic">+</span><span><b>Smart insert</b><small>Walks to the right place. O(n)</small></span></a>
+        <a class="feature f2" href="#queue"><span class="ic">&#10148;</span><span><b>Instant send</b><small>Removes the head. O(1)</small></span></a>
+        <a class="feature f3" href="#queue"><span class="ic">&#8645;</span><span><b>Re-prioritise</b><small>Unlink, then insert again. O(n)</small></span></a>
+      </div>
+    </div>
+  </div>
 </header>
 
-<main>
+<main class="wrap">
   <div class="notice" id="notice"></div>
 
-  <section class="panel">
-    <h2>Add a packet</h2>
-    <div class="toolbar">
-      <form id="addForm" class="toolbar" style="margin:0">
-        <label for="priority">Priority</label>
-        <select id="priority">
-          <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-          <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-        </select>
-        <input id="sender" class="wide" maxlength="20" placeholder="Sender, e.g. Server-1">
-        <input id="message" class="wide" maxlength="60" placeholder="Message">
-        <button type="submit">Add packet</button>
-      </form>
-      <span class="sep"></span>
-      <button id="btnSample" class="secondary">Load sample packets</button>
+  <section class="block" id="queue">
+    <h2>The live <span>queue</span></h2>
+    <p class="sub">Every button here runs the real C++ program. The front of the list is sent first.</p>
+
+    <div class="controls">
+      <div class="card">
+        <h3>Add a packet</h3>
+        <form id="addForm" class="row">
+          <select id="priority" aria-label="Priority"></select>
+          <input id="sender" class="grow" maxlength="20" placeholder="Sender, e.g. Server-1" aria-label="Sender">
+          <input id="message" class="grow" maxlength="60" placeholder="Message" aria-label="Message">
+          <button type="submit">Add packet</button>
+          <button type="button" class="ghost" id="btnSample">Load samples</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Send</h3>
+        <div class="row">
+          <button id="btnSend">Send next</button>
+          <button id="btnSendAll" class="ghost">Send all</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Edit a waiting packet</h3>
+        <div class="row">
+          <input id="cancelId" type="number" min="1" placeholder="ID" aria-label="ID to cancel">
+          <button id="btnCancel" class="ghost">Cancel packet</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="prioId" type="number" min="1" placeholder="ID" aria-label="ID to change">
+          <select id="prioNew" aria-label="New priority"></select>
+          <button id="btnPrio" class="ghost">Change priority</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="queue-head">
+        <span class="summary" id="summary" aria-live="polite"></span>
+        <span class="row">
+          <button id="viewDiagram" class="ghost small active">Linked list</button>
+          <button id="viewTable" class="ghost small">Table</button>
+        </span>
+      </div>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="chain" id="chain"></div>
+      <div class="table-wrap hidden" id="tableWrap">
+        <table>
+          <thead><tr><th>Position</th><th>ID</th><th>Priority</th><th>Sender</th><th>Message</th></tr></thead>
+          <tbody id="queueRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="queue-head">
+        <h3 style="font-size:15px">Console · what the C++ program prints</h3>
+        <button class="ghost small" id="btnClear">Clear</button>
+      </div>
+      <div class="console" id="console"></div>
     </div>
   </section>
 
-  <section class="panel">
-    <h2>Queue · the front of the list is sent first</h2>
-    <div class="toolbar" style="margin-bottom:14px">
-      <button id="btnSend">Send next</button>
-      <button id="btnSendAll" class="secondary">Send all</button>
-      <span class="sep"></span>
-      <label for="cancelId">ID</label>
-      <input id="cancelId" type="number" min="1">
-      <button id="btnCancel" class="secondary">Cancel packet</button>
-      <span class="sep"></span>
-      <label for="prioId">ID</label>
-      <input id="prioId" type="number" min="1">
-      <label for="prioNew">to priority</label>
-      <select id="prioNew">
-        <option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
-        <option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
-      </select>
-      <button id="btnPrio" class="secondary">Change priority</button>
-    </div>
-    <div class="summary">
-      <span id="summary"></span>
-      <span class="toolbar">
-        <button id="viewTable" class="secondary active">Table</button>
-        <button id="viewDiagram" class="secondary">Diagram</button>
-      </span>
-    </div>
-    <div class="chain hide" id="chain"></div>
-    <table class="queue-table show" id="queueTable">
-      <thead><tr><th>Position</th><th>ID</th><th>Priority</th><th>Sender</th><th>Message</th></tr></thead>
-      <tbody id="queueRows"></tbody>
-    </table>
+  <section class="block" id="tests">
+    <h2>Test <span>cases</span></h2>
+    <p class="sub" id="testSummary">Four checks: normal, boundary, invalid and challenging.</p>
+    <button id="btnTests">Run test cases</button>
+    <div class="tests" id="testCards"></div>
   </section>
 
-  <section class="panel">
-    <h2>Console · what the C++ program prints</h2>
-    <div class="toolbar" style="margin-bottom:10px"><button class="secondary small" id="btnClear">Clear console</button></div>
-    <div class="console" id="console"></div>
-  </section>
-
-  <div class="grid2">
-    <section class="panel">
-      <h2>Test cases</h2>
-      <button id="btnTests">Run test cases</button>
-      <span class="hint" id="testSummary"></span>
-      <table style="margin-top:12px">
-        <thead><tr><th>Test</th><th>Case</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
-        <tbody id="testRows"></tbody>
-      </table>
-    </section>
-
-    <section class="panel">
-      <h2>Timing experiment</h2>
+  <section class="block" id="timing">
+    <h2>Timing <span>experiment</span></h2>
+    <p class="sub" id="timingNote">Time to build a queue of 100, 500 and 1000 packets.</p>
+    <div class="card">
       <button id="btnTiming">Run timing experiment</button>
-      <span class="hint" id="timingNote"></span>
-      <div id="bars" style="margin-top:12px"></div>
-      <table style="margin-top:8px">
-        <thead><tr><th>n</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr></thead>
-        <tbody id="timingRows"></tbody>
-      </table>
-    </section>
-  </div>
+      <div class="chart" id="chart"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>n</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr></thead>
+          <tbody id="timingRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>Danyal Ahmad (25MDSWE487) · Muhammad Saad (25MDSWE472) · UET Mardan · Data Structures &amp; Algorithms</footer>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let mark = null;     // after an ADD: which packet was placed, and how many it walked past
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
+let last = { count: 0, capacity: 20, packets: [] };
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -198,29 +346,106 @@ function el(tag, cls, text) {
   return e;
 }
 
+for (const id of ['priority', 'prioNew']) {
+  for (let p = 10; p >= 1; p--) $(id).add(new Option('Priority ' + p, p));
+}
+$('priority').value = '5';
+
+// Colour by urgency: low = navy, high = orange.
+function colour(p) {
+  if (p >= 9) return '#E85A0C';
+  if (p >= 7) return '#F2871B';
+  if (p >= 5) return '#8A5A52';
+  if (p >= 3) return '#1D5A8A';
+  return '#0E2A47';
+}
+
+// ---- Hero animation: a small demo queue (it does not touch the real one) ----
+const demoNames = ['Server alert', 'Invoice due', 'Code review', 'Team chat', 'Newsletter', 'Backup done', 'Login warning', 'Meeting moved'];
+let demo = [];
+let demoNo = 0;
+
+function demoSlab(priority) {
+  const node = el('div', 'slab');
+  const c = colour(priority);
+  node.style.setProperty('--c', c);
+  node.style.background = `linear-gradient(100deg, #0E2A47 -20%, ${c} 85%)`;
+  const text = el('span', 't', demoNames[demoNo % demoNames.length]);
+  demoNo++;
+  text.append(el('small', '', 'packet #' + demoNo));
+  node.append(el('span', 'p', 'P' + priority), text);
+  return { priority, node };
+}
+
+function demoPlace() {
+  demo.forEach((d, i) => {
+    d.node.style.transform = `translate3d(0, ${i * 72}px, 0) rotateY(-16deg) rotateX(5deg)`;
+    d.node.style.opacity = 1;
+    d.node.style.zIndex = 10 - i;
+    d.node.classList.toggle('head', i === 0);
+  });
+}
+
+function demoInsert(priority) {
+  const item = demoSlab(priority);
+  item.node.style.transform = 'translate3d(-190px, 420px, 0) rotateY(-16deg)';
+  item.node.style.opacity = 0;
+  $('stack').append(item.node);
+  item.node.getBoundingClientRect();            // make the start position count
+  let at = demo.findIndex((d) => d.priority < priority);
+  if (at < 0) at = demo.length;
+  demo.splice(at, 0, item);                     // same rule as the C++ insertPacket
+  demoPlace();
+}
+
+async function demoStep() {
+  if (demo.length >= 6) {
+    const sent = demo.shift();
+    sent.node.style.transform = 'translate3d(260px, -70px, 80px) rotateY(-16deg)';
+    sent.node.style.opacity = 0;
+    setTimeout(() => sent.node.remove(), 800);
+    demoPlace();
+  } else {
+    demoInsert(1 + Math.floor(Math.random() * 10));
+  }
+}
+
+[9, 7, 5, 3, 2].forEach(demoInsert);
+
+let heroVisible = true;
+new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe($('stageBox'));
+if (!calm) {
+  setInterval(() => { if (heroVisible && !document.hidden) demoStep(); }, 1700);
+  let offset = 0;
+  (function spin() {
+    if (heroVisible) {
+      offset = (offset + 0.5) % 260;
+      $('ribbonText').setAttribute('startOffset', offset - 260);
+    }
+    requestAnimationFrame(spin);
+  })();
+}
+
+// Scale the fixed-size stage to the column width.
+new ResizeObserver(([e]) => {
+  $('stage').style.transform = `scale(${e.contentRect.width / 640})`;
+}).observe($('stageBox'));
+
+// ---- Console --------------------------------------------------------------
+function consoleAdd(cls, text) {
+  if (!text) return;
+  const box = $('console');
+  box.append(el('div', cls, text));
+  box.scrollTop = box.scrollHeight;
+}
+$('btnClear').onclick = () => $('console').replaceChildren();
+
+// ---- Talking to the C++ program -------------------------------------------
 function setStatus(connected) {
   $('dot').className = 'dot ' + (connected ? 'on' : 'off');
   $('statusText').textContent = connected ? 'Connected to the C++ scheduler' : 'Not connected';
 }
 
-// ---- Console --------------------------------------------------------------
-// Each action shows the command as a prompt line, then the exact text the C++ code printed.
-function consoleEcho(label) {
-  const box = $('console');
-  box.append(el('div', 'cmd', '> ' + label));
-  box.scrollTop = box.scrollHeight;
-}
-
-function consoleWrite(text) {
-  if (!text) return;
-  const box = $('console');
-  box.append(el('div', 'out', text));
-  box.scrollTop = box.scrollHeight;
-}
-
-$('btnClear').onclick = () => $('console').replaceChildren();
-
-// ---- Talking to the C++ program -------------------------------------------
 // Never throws: if the server is not running, the console says so.
 async function api(cmd, args = []) {
   try {
@@ -234,107 +459,125 @@ async function api(cmd, args = []) {
     return data;
   } catch (err) {
     setStatus(false);
-    return { ok: false, console: 'Cannot reach the scheduler. Start it with run_ui.bat and open http://127.0.0.1:8000\n', queue: null };
+    return { ok: false, console: 'Cannot reach the scheduler. Start it with web-ui\\run_ui.bat.\n', queue: null };
   }
 }
 
-// Run a command: echo it in the console, show what the C++ code printed, and redraw.
-async function run(cmd, args, label, onSuccess) {
-  mark = null;
-  if (label) consoleEcho(label);
-  const res = await api(cmd, args);
-  consoleWrite(res.console);
-  if (res.ok && onSuccess) onSuccess(res);
-  if (res.queue) renderQueue(res.queue);
-  return res;
+// Commands run one after another, so animations never overlap.
+let chainOfWork = Promise.resolve();
+function run(cmd, args, label) {
+  chainOfWork = chainOfWork.then(async () => {
+    if (label) consoleAdd('cmd', '> ' + label);
+    const res = await api(cmd, args);
+    consoleAdd('out', res.console);
+    if (!res.queue) return res;
+    if (cmd === 'ADD' && res.ok) await showInsert(res);
+    else if (cmd === 'SEND' && res.ok) { await flyOut(); renderQueue(res.queue); }
+    else renderQueue(res.queue);
+    return res;
+  }).catch((err) => { consoleAdd('out', 'Page error: ' + err.message); return { ok: false }; });
+  return chainOfWork;
 }
 
+// ---- Drawing the queue ----------------------------------------------------
+function makeNode(p) {
+  const node = el('div', 'node');
+  node.dataset.id = p.id;
+  const cap = el('div', 'cap');
+  cap.style.background = colour(p.priority);
+  cap.append(el('b', '', 'P' + p.priority), el('small', '', 'ID ' + p.id));
+  const body = el('div', 'body');
+  const who = el('div', 'who', p.sender);
+  const msg = el('div', 'msg', p.message);
+  who.title = p.sender;
+  msg.title = p.message;
+  body.append(who, msg);
+  node.append(cap, body);
+  return node;
+}
+
+// Redraw the list. Nodes that stay glide from their old place; new ones drop in.
 function renderQueue(q) {
-  renderChain(q);
-  renderTable(q);
-  $('summary').textContent = mark
-    ? `Packet #${mark.placedId} was placed after ${mark.passed} packet(s). Grey = walked past, green = where it was placed.`
-    : `${q.count} of ${q.capacity} slots used.`;
-}
-
-function renderChain(q) {
   const chain = $('chain');
-  chain.replaceChildren();
-
-  if (q.packets.length === 0) {
-    chain.append(el('span', 'head-label', 'HEAD'), el('span', 'arrow', '→'), el('span', 'null', 'NULL'));
-    return;
-  }
-
-  chain.append(el('span', 'head-label', 'HEAD'), el('span', 'arrow', '→'));
+  const old = new Map([...chain.querySelectorAll('.node')].map((n) => [Number(n.dataset.id), n.getBoundingClientRect()]));
+  last = q;
+  chain.replaceChildren(el('span', 'tag', 'HEAD'), el('span', 'link'));
   q.packets.forEach((p, i) => {
-    const node = el('div', 'node');
+    const node = makeNode(p);
     if (i === 0) node.classList.add('head');
-    if (mark && i < mark.passed) node.classList.add('passed');
-    if (mark && p.id === mark.placedId) node.classList.add('placed');
-
-    const data = el('div', 'data');
-    const top = el('div', 'topline');
-    top.append(el('span', 'pri', 'P' + p.priority), el('span', 'id', '#' + p.id));
-    const bar = el('div', 'bar');
-    const fill = el('i');
-    fill.style.width = (p.priority * 10) + '%';
-    bar.append(fill);
-    const who = el('div', 'who', p.sender);
-    who.title = p.sender;
-    const msg = el('div', 'msg', p.message);
-    msg.title = p.message;
-    data.append(top, bar, who, msg);
-
-    node.append(data, el('div', 'ptr', '•'));
-    chain.append(node);
-    chain.append(el('span', 'arrow', '→'));
+    chain.append(node, el('span', 'link'));
   });
   chain.append(el('span', 'null', 'NULL'));
+
+  if (!calm) {
+    chain.querySelectorAll('.node').forEach((node) => {
+      const from = old.get(Number(node.dataset.id));
+      const to = node.getBoundingClientRect();
+      const frames = from
+        ? [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }]
+        : [{ transform: 'translateY(-34px) scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+      node.animate(frames, { duration: 500, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+    });
+  }
+
+  $('summary').textContent = `${q.count} of ${q.capacity} slots used`;
+  $('meter').style.width = (q.count / q.capacity * 100) + '%';
+  renderTable(q);
+
+  const head = q.packets[0];
+  $('nextBadge').textContent = head ? 'P' + head.priority : '–';
+  $('nextWho').textContent = head ? head.sender : 'The queue is empty';
+  $('nextMsg').textContent = head ? head.message : 'Add a packet to begin';
 }
 
-// The same information as the terminal's "Show queue" display.
+// After an ADD: light up the nodes walked past one by one, then the new one.
+async function showInsert(res) {
+  renderQueue(res.queue);
+  await wait(350);
+  const nodes = [...$('chain').querySelectorAll('.node')];
+  for (let i = 0; i < res.walked && i < nodes.length; i++) {
+    nodes[i].classList.add('passed');
+    await wait(150);
+  }
+  const placed = nodes.find((n) => Number(n.dataset.id) === res.id);
+  if (placed) placed.classList.add('placed');
+  $('summary').textContent = `Packet #${res.id} walked past ${res.walked} packet(s). Grey = walked past, green = where it landed.`;
+}
+
+// The head leaves the list before the rest move up.
+async function flyOut() {
+  const node = $('chain').querySelector('.node');
+  if (!node || calm || !node.getClientRects().length) return;
+  await node.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-70px) rotate(-7deg) scale(.8)', opacity: 0 }],
+    { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished;
+}
+
 function renderTable(q) {
   const rows = $('queueRows');
   rows.replaceChildren();
   if (q.packets.length === 0) {
     const tr = el('tr');
-    const td = el('td', 'hint', 'The queue is empty.');
+    const td = el('td', '', 'The queue is empty.');
     td.colSpan = 5;
     tr.append(td);
     rows.append(tr);
   }
   q.packets.forEach((p, i) => {
     const tr = el('tr');
-    tr.append(
-      el('td', 'mono', String(i + 1)),
-      el('td', 'mono', String(p.id)),
-      el('td', 'mono', String(p.priority)),
-      el('td', '', p.sender),
-      el('td', '', p.message),
-    );
+    tr.append(el('td', 'mono', String(i + 1)), el('td', 'mono', String(p.id)), el('td', 'mono', String(p.priority)),
+      el('td', '', p.sender), el('td', '', p.message));
     rows.append(tr);
   });
-  const foot = el('tr');
-  const td = el('td', 'hint', `[${q.count}/${q.capacity} slots used]`);
-  td.colSpan = 5;
-  foot.append(td);
-  rows.append(foot);
 }
 
-function setView(view) {
-  const table = view === 'table';
-  $('chain').classList.toggle('hide', table);
-  $('queueTable').classList.toggle('show', table);
-  $('viewDiagram').classList.toggle('active', !table);
+function setView(table) {
+  $('chain').classList.toggle('hidden', table);
+  $('tableWrap').classList.toggle('hidden', !table);
   $('viewTable').classList.toggle('active', table);
+  $('viewDiagram').classList.toggle('active', !table);
 }
-$('viewDiagram').onclick = () => setView('diagram');
-$('viewTable').onclick = () => {
-  setView('table');
-  run('SHOW', [], 'Show queue', null);
-};
-// The table is the default view. The diagram only appears when you click Diagram.
+$('viewDiagram').onclick = () => setView(false);
+$('viewTable').onclick = () => { setView(true); run('SHOW', [], 'Show queue'); };
 
 // ---- Forms and buttons ----------------------------------------------------
 $('addForm').addEventListener('submit', async (e) => {
@@ -342,81 +585,81 @@ $('addForm').addEventListener('submit', async (e) => {
   const priority = $('priority').value;
   const sender = $('sender').value.trim();
   const message = $('message').value.trim();
-  const label = `Add packet: priority ${priority}, sender "${sender}", message "${message}"`;
-  const res = await run('ADD', [priority, sender, message], label, (r) => {
-    mark = { placedId: r.id, passed: r.walked };
-  });
+  const res = await run('ADD', [priority, sender, message], `Add packet: priority ${priority}, sender "${sender}", message "${message}"`);
   if (res.ok) $('message').value = '';
-  if (res.queue && mark) renderQueue(res.queue);
 });
+$('btnSend').onclick = () => run('SEND', [], 'Send next');
+$('btnSendAll').onclick = () => run('SENDALL', [], 'Send all');
+$('btnSample').onclick = () => run('SAMPLE', [], 'Load sample packets');
+$('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], `Cancel packet ${$('cancelId').value}`);
+$('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value.toString()],
+  `Change priority of packet ${$('prioId').value} to ${$('prioNew').value}`);
 
-$('btnSend').onclick = () => run('SEND', [], 'Send next', null);
-$('btnSendAll').onclick = () => run('SENDALL', [], 'Send all', null);
-$('btnSample').onclick = () => run('SAMPLE', [], 'Load sample packets', null);
-$('btnCancel').onclick = () => run('CANCEL', [$('cancelId').value], `Cancel packet ${$('cancelId').value}`, null);
-$('btnPrio').onclick = () => run('PRIO', [$('prioId').value, $('prioNew').value],
-  `Change priority of packet ${$('prioId').value} to ${$('prioNew').value}`, null);
+// "Watch it sort": fill an empty queue with the sample packets and show it.
+$('btnDemo').onclick = async () => {
+  $('queue').scrollIntoView();
+  setView(false);
+  if (last.count === 0) await run('SAMPLE', [], 'Load sample packets');
+};
 
 // ---- Tests and timing -----------------------------------------------------
 $('btnTests').onclick = async () => {
   $('testSummary').textContent = 'Running...';
-  consoleEcho('Run test cases');
+  consoleAdd('cmd', '> Run test cases');
   const res = await api('TESTS');
-  consoleWrite(res.console);
+  consoleAdd('out', res.console);
   if (!res.tests) { $('testSummary').textContent = 'Could not run the tests.'; return; }
-  const body = $('testRows');
-  body.replaceChildren();
-  let passed = 0;
-  res.tests.forEach((t) => {
-    if (t.pass) passed++;
-    const row = el('tr');
-    row.append(
-      el('td', 'mono', 'TC' + t.no),
-      el('td', '', t.name),
-      el('td', 'mono', t.expected),
-      el('td', 'mono', t.actual),
-      el('td', t.pass ? 'pass' : 'fail', t.pass ? 'PASS' : 'FAIL'),
-    );
-    body.append(row);
-  });
-  $('testSummary').textContent = `${passed} of ${res.tests.length} passed`;
+  $('testCards').replaceChildren(...res.tests.map((t, i) => {
+    const card = el('div', 'test' + (t.pass ? '' : ' fail'));
+    card.style.animationDelay = (i * 0.12) + 's';
+    card.append(el('div', 'mark', t.pass ? '✓' : '✗'), el('b', '', `TC${t.no} · ${t.name}`),
+      el('small', '', 'Expected: ' + t.expected), el('small', '', 'Actual: ' + t.actual),
+      el('small', '', t.pass ? 'PASS' : 'FAIL'));
+    return card;
+  }));
+  $('testSummary').textContent = `${res.tests.filter((t) => t.pass).length} of ${res.tests.length} passed`;
 };
 
 $('btnTiming').onclick = async () => {
   $('timingNote').textContent = 'Running (about a second)...';
-  consoleEcho('Run timing experiment');
+  consoleAdd('cmd', '> Run timing experiment');
   const res = await api('TIMING');
-  consoleWrite(res.console);
+  consoleAdd('out', res.console);
   if (!res.timing) { $('timingNote').textContent = 'Could not run the timing experiment.'; return; }
-  const max = Math.max(...res.timing.map((t) => t.mean));
-  const bars = $('bars');
-  const rows = $('timingRows');
-  bars.replaceChildren();
-  rows.replaceChildren();
-  res.timing.forEach((t) => {
-    const row = el('div', 'timebar');
-    const fill = el('i');
-    fill.style.width = (t.mean / max * 100) + '%';
-    row.append(el('span', '', 'n = ' + t.n), fill, el('span', '', t.mean.toFixed(1) + ' µs'));
-    bars.append(row);
-
+  const max = Math.max(...res.timing.map((t) => t.mean)) || 1;
+  const bars = [];
+  $('chart').replaceChildren(...res.timing.map((t) => {
+    const col = el('div', 'col');
+    const bar = el('i');
+    bars.push([bar, Math.max(3, t.mean / max * 170)]);
+    col.append(el('b', '', t.mean.toFixed(1) + ' µs'), bar, el('span', '', 'n = ' + t.n));
+    return col;
+  }));
+  $('chart').getBoundingClientRect();
+  bars.forEach(([bar, h]) => { bar.style.height = h + 'px'; });
+  $('timingRows').replaceChildren(...res.timing.map((t) => {
     const tr = el('tr');
-    tr.append(el('td', 'mono', String(t.n)));
-    t.runs.forEach((r) => tr.append(el('td', 'mono', r.toFixed(1))));
-    tr.append(el('td', 'mono', t.mean.toFixed(1)));
-    rows.append(tr);
-  });
+    tr.append(el('td', 'mono', String(t.n)), ...t.runs.map((r) => el('td', 'mono', r.toFixed(1))), el('td', 'mono', t.mean.toFixed(1)));
+    return tr;
+  }));
   $('timingNote').textContent = 'Mean of 3 runs for each size. Only the inserting is timed.';
 };
 
+// Underline the menu item for the section on screen.
+const spy = new IntersectionObserver((entries) => {
+  entries.filter((e) => e.isIntersecting).forEach((e) => {
+    document.querySelectorAll('.links a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id));
+  });
+}, { rootMargin: '-40% 0px -55% 0px' });
+['home', 'queue', 'tests', 'timing'].forEach((id) => spy.observe($(id)));
+
 // ---- Start ----------------------------------------------------------------
 if (location.protocol === 'file:') {
-  const notice = $('notice');
-  notice.style.display = 'block';
-  notice.textContent = 'This page must be opened through the server. Run run_ui.bat, then open http://127.0.0.1:8000 (do not double-click this file).';
+  $('notice').style.display = 'block';
+  $('notice').textContent = 'This page must be opened through the server. Run web-ui\\run_ui.bat (do not double-click this file).';
 }
-consoleWrite('Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served.\n');
-run('STATE', [], null, null);
+consoleAdd('out', 'Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served.\n');
+run('STATE', []);
 </script>
 </body>
 </html>

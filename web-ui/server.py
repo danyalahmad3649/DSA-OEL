@@ -1,6 +1,6 @@
 """Local web bridge for the priority scheduler.
 
-- Serves the web page at http://127.0.0.1:8000
+- Serves the web page at http://127.0.0.1:8001
 - Passes each button press to scheduler_web.exe (the C++ program, built from
   cpp/priority_scheduler_simple.cpp with -DWEB_API into build/) and returns its answer
 
@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))                  # web-ui/
 EXE = os.path.normpath(os.path.join(ROOT, "..", "build", "scheduler_web.exe"))
-PORT = 8000
+PORT = 8001
 COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "SHOW", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
 
 if not os.path.exists(EXE):
