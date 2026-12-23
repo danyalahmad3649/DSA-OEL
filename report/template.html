@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 12 · Project T3 · Priority-Based Message Scheduling</title>
+<style>
+  :root {
+    --ink: #1B2430; --muted: #5F6B7A; --line: #E1E6ED; --paper: #FFFFFF; --bg: #F5F7FA;
+    --blue: #2F6FDB; --blue-soft: #E6EFFD; --green: #15803D; --green-soft: #DCF5E4;
+    --amber: #B7791F; --amber-soft: #FDF3DC; --red: #B42318; --grey: #E9ECF1;
+    --code: #0F1722; --code-text: #D7E0EA;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--blue); }
+  nav { position: fixed; top: 0; left: 0; bottom: 0; width: 230px; background: var(--paper); border-right: 1px solid var(--line); padding: 24px 18px; overflow-y: auto; }
+  nav .brand { font-weight: 700; font-size: 14px; margin-bottom: 18px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+  nav a:hover, nav a.on { background: var(--blue-soft); color: var(--blue); }
+  main { margin-left: 230px; max-width: 880px; padding: 40px 48px 80px; }
+  section { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 32px 36px; margin-bottom: 26px; scroll-margin-top: 20px; }
+  h1 { font-size: 40px; line-height: 1.15; margin: 10px 0 12px; letter-spacing: -.02em; }
+  h2 { font-size: 26px; margin: 0 0 14px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 24px 0 8px; }
+  p { margin: 0 0 14px; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+  .lead { font-size: 18px; color: var(--muted); max-width: 680px; }
+  .cover { background: linear-gradient(180deg, #FFFFFF 0%, var(--blue-soft) 100%); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 26px 0 8px; }
+  .fact { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--paper); }
+  .fact b { display: block; font-size: 24px; color: var(--blue); }
+  .fact span { font-size: 13px; color: var(--muted); }
+  .team { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; margin-top: 22px; font-size: 14px; }
+  .team div span { color: var(--muted); display: block; font-size: 14px; }
+  .callout { border-left: 4px solid var(--blue); background: var(--blue-soft); padding: 14px 18px; border-radius: 8px; margin: 18px 0; }
+  .callout.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .callout.green { border-color: var(--green); background: var(--green-soft); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0 6px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  td.mono, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+  .pass { color: var(--green); font-weight: 700; }
+  pre { background: var(--code); color: var(--code-text); border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 13px/1.55 Consolas, "Cascadia Mono", monospace; margin: 12px 0; }
+  code { font-family: Consolas, monospace; font-size: 14px; background: var(--grey); padding: 1px 5px; border-radius: 4px; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--blue); }
+  details pre { max-height: 560px; }
+
+  /* steps (cards) */
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .steps li { counter-increment: step; position: relative; padding: 12px 14px 12px 56px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .steps li::before { content: counter(step); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+
+  /* insertion stepper */
+  .demo { border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: #FBFCFE; }
+  .demo .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--blue); }
+  button:disabled { opacity: .45; cursor: default; }
+  .list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 92px; }
+  .node { min-width: 96px; border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 8px 10px; text-align: center; transition: all .3s; }
+  .node b { display: block; font-size: 20px; }
+  .node small { color: var(--muted); font-size: 12px; }
+  .node.look { border-color: var(--amber); background: var(--amber-soft); }
+  .node.passed { background: var(--grey); }
+  .node.new { border-color: var(--green); background: var(--green-soft); }
+  .node.head::before { content: "HEAD"; display: block; font: 700 10px Consolas, monospace; color: var(--blue); letter-spacing: .1em; margin-bottom: 2px; }
+  .arr { color: var(--muted); font-size: 20px; }
+  .say { min-height: 48px; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 15px; }
+
+  /* timing chart */
+  .chart { margin: 16px 0; }
+  .row { display: grid; grid-template-columns: 110px 1fr 120px; align-items: center; gap: 12px; margin: 10px 0; font: 14px Consolas, monospace; }
+  .track { background: var(--grey); height: 20px; border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--blue); width: 0; transition: width .8s ease; border-radius: 6px; }
+  .fill.worst { background: var(--amber); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card b { font-size: 22px; font-family: Consolas, monospace; color: var(--blue); }
+  .card span { display: block; font-size: 13px; color: var(--muted); }
+
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
+
+  @media (max-width: 900px) {
+    nav { position: static; width: auto; border: 0; border-bottom: 1px solid var(--line); }
+    main { margin-left: 0; padding: 20px; }
+    .facts, .cards { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 80px 1fr 100px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">Lab 12 · Project T3</div>
+  <a href="#cover">Cover</a>
+  <a href="#problem">1. Problem</a>
+  <a href="#idea">2. The idea</a>
+  <a href="#insert">3. Inserting, step by step</a>
+  <a href="#algorithm">4. The algorithm</a>
+  <a href="#code">5. The code</a>
+  <a href="#run">6. Running it</a>
+  <a href="#tests">7. Test cases</a>
+  <a href="#timing">8. Timing</a>
+  <a href="#complexity">9. Complexity</a>
+  <a href="#discussion">10. Discussion</a>
+  <a href="#conclusion">11. Conclusion</a>
+</nav>
+
+<main>
+
+<section class="cover" id="cover">
+  <img src="uet_logo.png" alt="UET Mardan" style="height:64px;margin-bottom:12px">
+  <div class="kicker">University of Engineering &amp; Technology Mardan · Data Structures &amp; Algorithms · Lab 12</div>
+  <h1>Priority-Based Message Scheduling</h1>
+  <p class="lead">A linked list that stays sorted by priority, built with insertion sort. The most urgent packet is always sent first. Equal priorities keep the order they arrived in.</p>
+  <div class="facts">
+    <div class="fact"><b>4 / 4</b><span>test cases pass</span></div>
+    <div class="fact"><b>O(1)</b><span>to send the next packet</span></div>
+    <div class="fact"><b>1 file</b><span>all the C++ code (priority_scheduler_simple.cpp)</span></div>
+  </div>
+  <div class="team">
+    <div>Team<span>Danyal Ahmad (25MDSWE487) · Muhammad Saad (25MDSWE472)</span></div>
+    <div>Section · Semester<span>B · 03</span></div>
+    <div>Submitted to<span>Sir Sohail</span></div>
+    <div>Project<span>T3 · Priority-Based Message Scheduling</span></div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="kicker">1</div>
+  <h2>The problem</h2>
+  <p>A system that sends messages over one channel has to choose which waiting message goes out next. First-come-first-served treats a disk-full alert the same as a newsletter. Priority scheduling fixes that: the most urgent message always goes first.</p>
+  <h3>What the program must do</h3>
+  <ul>
+    <li>Keep waiting packets in order of priority (10 = most urgent, 1 = least urgent).</li>
+    <li>Send the most urgent packet first. Packets with the same priority go in the order they arrived.</li>
+    <li>Add, send, show, cancel and change the priority of packets.</li>
+    <li>Refuse bad input, and refuse new packets when the queue is full (20 packets).</li>
+    <li>Test the program and measure how long its main operation takes.</li>
+  </ul>
+  <div class="callout"><b>Assumption:</b> sending is simulated. Sending a packet means removing it from the queue and printing it on the screen. The lab allows this.</div>
+</section>
+
+<section id="idea">
+  <div class="kicker">2</div>
+  <h2>The idea: a sorted linked list</h2>
+  <p>Each packet is a <b>node</b>. A node holds the packet's data and a <b>pointer</b> to the next node. The list is kept sorted, so the <b>front node is always the next packet to send</b>.</p>
+  <table>
+    <tr><th>Need</th><th>Why a sorted linked list works</th></tr>
+    <tr><td>Send the most urgent first</td><td>It is always the front node, so sending is just moving <span class="mono">head</span> to the next node.</td></tr>
+    <tr><td>Same priority, first come first served</td><td>A new packet is placed after every packet that is at least as urgent, so older packets stay in front.</td></tr>
+    <tr><td>Insert without moving data</td><td>Inserting changes two pointers. Nothing is shifted.</td></tr>
+  </table>
+  <div class="callout green"><b>Insertion sort:</b> every new packet is one step of insertion sort. It is placed into the part of the list that is already sorted.</div>
+</section>
+
+<section id="insert">
+  <div class="kicker">3 · Try it</div>
+  <h2>Inserting, step by step</h2>
+  <p>This picture shows how one packet finds its place. Press <b>Next step</b>. The list starts with four packets, and you can pick which packet to insert.</p>
+  <div class="demo">
+    <div class="bar">
+      <button id="presetA">Insert a priority 7 packet</button>
+      <button id="presetB" class="ghost">Insert a priority 5 packet (same as one waiting)</button>
+      <button id="next">Next step</button>
+      <button id="reset" class="ghost">Start again</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="say" id="say">Choose a packet to insert.</div>
+  </div>
+  <p class="mono" style="font-size:12px;color:var(--muted);margin-top:10px">This picture is drawn by JavaScript only to explain the idea. The scheduler itself is the C++ code in section 5.</p>
+</section>
+
+<section id="algorithm">
+  <div class="kicker">4</div>
+  <h2>The algorithm</h2>
+  <p>Inserting a packet has two cases. The rule is simple: a packet goes in front of every packet that is <i>less</i> urgent than it.</p>
+  <ol class="steps">
+    <li><b>Empty list, or the new packet is more urgent than the front packet:</b> put it at the front. Done.</li>
+    <li><b>Otherwise, walk along the list</b> while the next packet is at least as urgent as the new one.</li>
+    <li><b>Stop</b> when the next packet is less urgent (or there is no next packet). Link the new packet in right there.</li>
+  </ol>
+  <p>The C++ code for this is the function <code>insertPacket</code>:</p>
+  <pre><code>__INSERT__</code></pre>
+</section>
+
+<section id="code">
+  <div class="kicker">5</div>
+  <h2>The code</h2>
+  <p>The whole program is in <b>one file</b>: <code>priority_scheduler_simple.cpp</code>. It is about 545 lines long. The first 325 lines are the core program, and the rest is the browser part. In order:</p>
+  <table>
+    <tr><th>Part</th><th>What it does</th></tr>
+    <tr><td>The linked list</td><td><code>Packet</code> struct, <code>makePacket</code>, <code>insertPacket</code>, <code>takeOutPacket</code>, <code>freeAll</code></td></tr>
+    <tr><td>The actions</td><td><code>addPacket</code>, <code>sendNextPacket</code>, <code>sendAllPackets</code>, <code>showQueue</code>, <code>cancelPacket</code>, <code>changePriority</code>, <code>loadSamples</code></td></tr>
+    <tr><td>Test cases</td><td><code>runTests</code> and <code>printTests</code> (4 tests, each prints input, expected, actual and PASS or FAIL)</td></tr>
+    <tr><td>Timing experiment</td><td><code>runTiming</code> and <code>printTiming</code> (uses <code>std::chrono</code>)</td></tr>
+    <tr><td>The menu</td><td><code>runMenu</code>, the screen the user types into</td></tr>
+    <tr><td>Web mode</td><td>Only built with <code>-DWEB_API</code>. Used by the browser page. It can be skipped when reading the program.</td></tr>
+  </table>
+  <p>The full source code is below. Open it to read every line.</p>
+  <details>
+    <summary>Show the full source code (priority_scheduler_simple.cpp)</summary>
+    <pre><code>__SOURCE__</code></pre>
+  </details>
+</section>
+
+<section id="run">
+  <div class="kicker">6</div>
+  <h2>Running it</h2>
+  <p>Compile and run the terminal version:</p>
+  <pre><code>g++ -std=c++17 -O2 -o scheduler priority_scheduler_simple.cpp
+scheduler</code></pre>
+  <p>The browser page is started with <code>run_ui.bat</code>. It builds the program, starts a small local server and opens the page at <code>http://127.0.0.1:8000</code>.</p>
+  <h3>Sample session (real output)</h3>
+  <p>Three packets are added, the queue is shown, and the front packet is sent:</p>
+  <pre><code>__TRANSCRIPT__</code></pre>
+</section>
+
+<section id="tests">
+  <div class="kicker">7</div>
+  <h2>Test cases</h2>
+  <p>The tests cover a normal case, an empty-queue boundary, an invalid input, and a full queue. Each test runs on its own empty queue. Menu option 7 runs them.</p>
+  <table>
+    <tr><th>Test</th><th>Input</th><th>Expected</th><th>Actual</th><th>Result</th></tr>
+    <tr><td>TC1 Normal: mixed priorities</td><td class="mono">priorities 3, 9, 3 (IDs 1, 2, 3)</td><td class="mono">2 1 3</td><td class="mono">2 1 3</td><td class="pass">PASS</td></tr>
+    <tr><td>TC2 Boundary: empty queue</td><td class="mono">cancel ID 1 from an empty queue</td><td class="mono">nothing removed</td><td class="mono">nothing removed</td><td class="pass">PASS</td></tr>
+    <tr><td>TC3 Invalid: priority out of range</td><td class="mono">priorities 11 and 0</td><td class="mono">false false</td><td class="mono">false false</td><td class="pass">PASS</td></tr>
+    <tr><td>TC4 Challenging: capacity</td><td class="mono">add 20 packets, then check</td><td class="mono">true, 20 waiting</td><td class="mono">true, 20 waiting</td><td class="pass">PASS</td></tr>
+  </table>
+  <div class="callout green"><b>Result: 4 of 4 tests passed.</b></div>
+</section>
+
+<section id="timing">
+  <div class="kicker">8</div>
+  <h2>Timing experiment</h2>
+  <p>The experiment builds a queue of <i>n</i> packets with random priorities and measures only the inserting (creating the random numbers is not timed). <code>std::chrono::steady_clock</code> is used. Each size runs three times, and the mean is shown. Each run is repeated enough times to last long enough to measure.</p>
+  <div class="chart" id="chart"></div>
+  <table>
+    <tr><th>Packets (n)</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr>
+    <tr><td class="mono">100</td><td class="mono">151.8</td><td class="mono">72.8</td><td class="mono">68.6</td><td class="mono">97.7</td></tr>
+    <tr><td class="mono">500</td><td class="mono">657.3</td><td class="mono">629.5</td><td class="mono">653.3</td><td class="mono">646.7</td></tr>
+    <tr><td class="mono">1000</td><td class="mono">2499.0</td><td class="mono">2279.7</td><td class="mono">2007.8</td><td class="mono">2262.2</td></tr>
+  </table>
+  <div class="callout amber"><b>What the numbers show:</b> the time grows quickly as n grows. Doubling n roughly quadruples the time, as expected for insertion sort with random data. The first run for n = 100 is slower than the others, because the computer is busy at the start. The numbers change a little each time you run the test.</div>
+</section>
+
+<section id="complexity">
+  <div class="kicker">9</div>
+  <h2>Complexity</h2>
+  <p>Here <i>n</i> is the number of packets in the queue.</p>
+  <table>
+    <tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Why</th></tr>
+    <tr><td>Send next</td><td class="mono">O(1)</td><td class="mono">O(1)</td><td class="mono">O(1)</td><td>The front node is removed. Nothing is searched or moved.</td></tr>
+    <tr><td>Add one packet</td><td class="mono">O(1)</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td>Best when the packet is the most urgent. Otherwise it walks past the packets in front of it.</td></tr>
+    <tr><td>Cancel or change priority</td><td class="mono">O(1)</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td>The packet must first be found by its ID.</td></tr>
+    <tr><td>Show queue, send all</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td class="mono">O(n)</td><td>Every packet is visited once.</td></tr>
+    <tr><td>Build a queue of n packets</td><td class="mono">O(n)</td><td class="mono">O(n²)</td><td class="mono">O(n²)</td><td>Each insert can walk past many packets. The worst case is when every packet has the same priority, so each new one walks to the end.</td></tr>
+  </table>
+  <div class="cards">
+    <div class="card"><b>O(n)</b><span>memory: one node per packet</span></div>
+    <div class="card"><b>O(1)</b><span>extra memory used by an insert</span></div>
+    <div class="card"><b>n(n−1)/2</b><span>comparisons when all priorities are equal</span></div>
+  </div>
+</section>
+
+<section id="discussion">
+  <div class="kicker">10</div>
+  <h2>Discussion and limitations</h2>
+  <ul>
+    <li><b>Starvation:</b> if urgent packets keep arriving, a low-priority packet may never be sent. A fix is <i>aging</i>: a packet's priority rises the longer it waits.</li>
+    <li><b>Equal priorities walk the whole list:</b> there is no tail pointer, so a new packet with the lowest priority walks to the end. A tail pointer would make that case faster.</li>
+    <li><b>Real systems use other structures:</b> a binary heap (O(log n) per insert) or one queue per priority level (O(1)) scale better. A linked list was chosen because the lab asks for it, and it is simple to inspect.</li>
+    <li><b>Simulation only:</b> nothing is really sent over a network.</li>
+  </ul>
+  <h3>Problems we solved on the way</h3>
+  <ul>
+    <li>The first version was too long to read. We put everything into one file.</li>
+    <li>The web page did not show what the program was doing. Now it shows the same text the terminal shows.</li>
+  </ul>
+</section>
+
+<section id="conclusion">
+  <div class="kicker">11</div>
+  <h2>Conclusion</h2>
+  <p>We built a priority scheduler with a sorted linked list. Insertion sort keeps the list sorted as packets arrive. The most urgent packet is always at the front, and equal priorities keep their arrival order. The four tests pass, and the timing shows the expected growth for random data.</p>
+  <h3>Individual contributions</h3>
+  <p class="mono" style="color:var(--muted)">[To be filled in by the team: who did which part.]</p>
+  <h3>References</h3>
+  <ul>
+    <li>DSA Lab 12 manual, project T3 (Priority-Based Message Scheduling).</li>
+    <li>cppreference.com: <code>std::chrono::steady_clock</code>, <code>std::stoi</code>.</li>
+  </ul>
+</section>
+
+<footer>DSA Lab 12 · Project T3 · Danyal Ahmad and Muhammad Saad</footer>
+</main>
+
+<script>
+// ---- Section links: highlight the section you are reading ----
+const links = [...document.querySelectorAll('nav a')];
+const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+window.addEventListener('scroll', () => {
+  let current = 0;
+  sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 160) current = i; });
+  links.forEach((a, i) => a.classList.toggle('on', i === current));
+});
+
+// ---- Timing chart (numbers from the table above) ----
+const timing = [
+  { n: 100, mean: 97.7 },
+  { n: 500, mean: 646.7 },
+  { n: 1000, mean: 2262.2 },
+];
+(function drawChart() {
+  const box = document.getElementById('chart');
+  const max = Math.max(...timing.map(t => t.mean));
+  timing.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span>n = ${t.n}</span><div class="track"><div class="fill"></div></div><span>${t.mean.toFixed(1)} µs</span>`;
+    box.append(row);
+    requestAnimationFrame(() => setTimeout(() => {
+      row.querySelector('.fill').style.width = (t.mean / max * 100) + '%';
+    }, 120));
+  });
+})();
+
+// ---- Insertion stepper (illustration) ----
+const START = [
+  { p: 9, id: 1 }, { p: 5, id: 2 }, { p: 3, id: 3 }, { p: 1, id: 4 },
+];
+let list, newPacket, steps, step;
+const listBox = document.getElementById('list');
+const say = document.getElementById('say');
+const nextBtn = document.getElementById('next');
+
+function drawList(look, passed, added) {
+  listBox.replaceChildren();
+  list.forEach((p, i) => {
+    if (i > 0) listBox.append(Object.assign(document.createElement('span'), { className: 'arr', textContent: '→' }));
+    const n = document.createElement('div');
+    n.className = 'node' + (i === 0 ? ' head' : '');
+    if (passed.includes(p.id)) n.classList.add('passed');
+    if (look === p.id) n.classList.add('look');
+    if (added === p.id) n.classList.add('new');
+    n.innerHTML = `<b>P${p.p}</b><small>packet #${p.id}</small>`;
+    listBox.append(n);
+  });
+  listBox.append(Object.assign(document.createElement('span'), { className: 'arr', textContent: '→' }));
+  listBox.append(Object.assign(document.createElement('span'), { className: 'mono', textContent: 'NULL' }));
+}
+
+// Build the list of steps for the chosen packet.
+function plan(priority) {
+  const out = [];
+  const id = 5 + (priority === 5 ? 1 : 0);
+  let inFront = [];
+  out.push({ look: list[0].id, text: `Is the new packet P${priority} more urgent than the front packet P${list[0].p}? ${priority > list[0].p ? 'Yes: it goes to the front.' : 'No. Start walking from the front.'}` });
+  if (priority > list[0].p) { out.push({ insertAt: 0, added: id, text: `Put P${priority} at the front.` }); return { id, out }; }
+  let i = 0;
+  while (i + 1 < list.length && list[i + 1].p >= priority) {
+    out.push({ look: list[i + 1].id, passed: [...inFront, list[i].id], text: `Is the next packet P${list[i + 1].p} at least as urgent as P${priority}? Yes. Walk past it.` });
+    inFront.push(list[i].id);
+    i++;
+  }
+  const nextText = i + 1 < list.length
+    ? `Is the next packet P${list[i + 1].p} at least as urgent as P${priority}? No. Stop.`
+    : `There is no next packet. Stop at the end.`;
+  out.push({ look: list[i].id, passed: inFront, text: nextText });
+  out.push({ insertAt: i + 1, added: id, text: `Link P${priority} in after packet #${list[i].id}. ${priority === list[i].p ? 'It goes after the older packet with the same priority, so first come, first served still holds.' : ''}` });
+  return { id, out };
+}
+
+function start(priority) {
+  list = START.map(p => ({ ...p }));
+  const pl = plan(priority);
+  steps = pl.out;
+  newPacket = { p: priority, id: pl.id };
+  step = 0;
+  drawList(null, [], null);
+  say.textContent = `Inserting P${priority}. Press "Next step".`;
+  nextBtn.disabled = false;
+}
+
+function nextStep() {
+  const s = steps[step];
+  if (!s) return;
+  if (s.insertAt !== undefined) {
+    list.splice(s.insertAt, 0, { p: newPacket.p, id: newPacket.id });
+    drawList(null, [], newPacket.id);
+    say.textContent = s.text + ' Done.';
+    nextBtn.disabled = true;
+    return;
+  }
+  drawList(s.look, s.passed || [], null);
+  say.textContent = s.text;
+  step++;
+}
+
+document.getElementById('presetA').onclick = () => start(7);
+document.getElementById('presetB').onclick = () => start(5);
+document.getElementById('reset').onclick = () => { list = START.map(p => ({ ...p })); drawList(null, [], null); say.textContent = 'Choose a packet to insert.'; nextBtn.disabled = true; };
+nextBtn.onclick = nextStep;
+list = START.map(p => ({ ...p }));
+drawList(null, [], null);
+nextBtn.disabled = true;
+</script>
+</body>
+</html>

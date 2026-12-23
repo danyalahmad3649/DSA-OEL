@@ -1,6 +1,8 @@
-# Compiled programs (rebuild from the .cpp files)
+# Build outputs: rebuild with web-ui\run_ui.bat
+build/
 *.exe
 *.o
 *.obj
 # Course brief, not part of the project
 Lab 12 Open Ended Lab DSA.docx
+docs/Lab 12 Open Ended Lab DSA.docx

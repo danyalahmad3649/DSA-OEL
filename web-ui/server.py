@@ -2,7 +2,7 @@
 
 - Serves the web page at http://127.0.0.1:8000
 - Passes each button press to scheduler_web.exe (the C++ program, built from
-  priority_scheduler_simple.cpp with -DWEB_API) and returns its answer
+  cpp/priority_scheduler_simple.cpp with -DWEB_API into build/) and returns its answer
 
 Only Python's standard library is used. Nothing is sent over the internet.
 """
@@ -14,13 +14,13 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-EXE = os.path.join(ROOT, "scheduler_web.exe")
+ROOT = os.path.dirname(os.path.abspath(__file__))                  # web-ui/
+EXE = os.path.normpath(os.path.join(ROOT, "..", "build", "scheduler_web.exe"))
 PORT = 8000
 COMMANDS = {"STATE", "ADD", "SEND", "SENDALL", "SHOW", "SAMPLE", "CANCEL", "PRIO", "TESTS", "TIMING"}
 
 if not os.path.exists(EXE):
-    sys.exit("scheduler_web.exe not found. Build it first (run_ui.bat does this).")
+    sys.exit("build\\scheduler_web.exe not found. Build it first (run_ui.bat does this).")
 
 
 def start_worker():
@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if urlparse(self.path).path == "/":
-            with open(os.path.join(ROOT, "ui", "index.html"), "rb") as f:
+            with open(os.path.join(ROOT, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
         else:
             self._send(404, "Not found", "text/plain")
