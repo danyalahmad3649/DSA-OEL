@@ -111,7 +111,12 @@
   .summary { color: var(--muted); min-height: 22px; }
   .meter { height: 8px; border-radius: 9px; background: var(--line); margin: 14px 0 20px; overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--navy-2), var(--orange)); transition: width .6s; }
-  .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 8px; min-height: 130px; }
+  .chain { display: flex; flex-direction: column; gap: 12px; min-height: 130px; }
+  .lane { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: #FCFAF8; transition: border-color .3s, background .3s; }
+  .lane.hit { border-color: var(--green); background: #F1FBF4; }
+  .level { width: 46px; height: 46px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; font: 800 16px Consolas, monospace; margin-right: 4px; }
+  .empty { display: grid; place-items: center; min-height: 130px; color: var(--muted); border: 1.5px dashed #C9C1B6; border-radius: 18px; text-align: center; padding: 16px; }
+  .aged { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; color: #7A4B00; background: #FFF4DA; border-radius: 99px; padding: 1px 8px; }
   .tag { font: 700 12px Consolas, monospace; color: var(--orange); letter-spacing: .1em; }
   .null { font: 700 12px Consolas, monospace; color: var(--muted); border: 1.5px dashed #C9C1B6; border-radius: 8px; padding: 6px 10px; }
   .link { width: 30px; height: 2px; position: relative; background: repeating-linear-gradient(90deg, var(--orange) 0 6px, transparent 6px 10px); background-size: 20px 2px; animation: flow .7s linear infinite; }
@@ -125,7 +130,6 @@
   .node .who { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .node .msg { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .node.head { border-color: var(--orange); box-shadow: 0 0 0 4px var(--orange-tint); }
-  .node.passed { background: #ECE8E2; border-color: #C9C1B6; }
   .node.placed { background: var(--green-tint); border-color: var(--green); box-shadow: 0 0 0 4px var(--green-tint); }
   .ghost-node { position: fixed; z-index: 30; margin: 0; pointer-events: none; }
 
@@ -150,8 +154,14 @@
 
   .chart { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; height: 230px; margin: 18px 0; }
   .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; }
-  .col i { width: min(96px, 100%); height: 0; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--orange), var(--navy)); transition: height .9s cubic-bezier(.3, 1.2, .5, 1); }
-  .col b { font-size: 13px; }
+  .col i { width: 100%; height: 0; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--orange), var(--navy)); transition: height .9s cubic-bezier(.3, 1.2, .5, 1); }
+  .col b { font-size: 12px; }
+  .bars { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; }
+  .bar { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 46%; max-width: 76px; }
+  .col i.old { background: #C9C1B6; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; background: var(--orange); }
+  .legend i.old { background: #C9C1B6; }
   .col span { color: var(--muted); font-size: 12px; }
 
   footer { margin-top: 56px; padding: 26px 0 34px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
@@ -170,7 +180,8 @@
     .stats { gap: 16px 26px; }
     .tests { grid-template-columns: 1fr; }
     .chain { flex-direction: column; align-items: stretch; }
-    .chain .tag, .chain .null { align-self: center; }
+    .lane { flex-direction: column; align-items: stretch; }
+    .lane .tag, .lane .null, .level { align-self: center; margin: 0; }
     .node { width: 100%; }
     .link { align-self: center; transform: rotate(90deg); width: 18px; margin: 4px 0; }
   }
@@ -200,7 +211,7 @@
     <div>
       <div class="kicker"><i></i>DSA Lab 12 · Project T3 · Priority Message Scheduler</div>
       <h1>Every Message <span>In Its Right Turn</span></h1>
-      <p class="lead">A linked list kept sorted by priority, written in C++. The most urgent packet is always at the front, and equal priorities leave in the order they arrived.</p>
+      <p class="lead">Ten linked lists in C++, one per priority. The most urgent packet leaves first, equal priorities keep their order, and nothing waits forever.</p>
       <div class="cta">
         <a class="btn" href="#queue">Try the scheduler &rarr;</a>
         <button class="ghost" id="btnDemo">&#9654; Watch it sort</button>
@@ -208,8 +219,8 @@
       <div class="stats">
         <div><b>10</b><small>Priority levels</small></div>
         <div><b>20</b><small>Packet capacity</small></div>
-        <div><b>4</b><small>Test cases</small></div>
-        <div><b>O(1)</b><small>To send the next one</small></div>
+        <div><b>7</b><small>Test cases</small></div>
+        <div><b>O(1)</b><small>To add and to send</small></div>
       </div>
       <div class="next">
         <span class="badge" id="nextBadge">&ndash;</span>
@@ -234,9 +245,9 @@
           <path id="ribbon" d="M22 385 A 262 82 -9 0 0 540 303" fill="none" stroke="url(#rib)" stroke-width="34" stroke-linecap="round"/>
           <text dy="5"><textPath id="ribbonText" href="#ribbon" startOffset="0">INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT  •  SORT  •  SEND  •  FIFO  •  INSERT</textPath></text>
         </svg>
-        <a class="feature f1" href="#queue"><span class="ic">+</span><span><b>Smart insert</b><small>Walks to the right place. O(n)</small></span></a>
-        <a class="feature f2" href="#queue"><span class="ic">&#10148;</span><span><b>Instant send</b><small>Removes the head. O(1)</small></span></a>
-        <a class="feature f3" href="#queue"><span class="ic">&#8645;</span><span><b>Re-prioritise</b><small>Unlink, then insert again. O(n)</small></span></a>
+        <a class="feature f1" href="#queue"><span class="ic">+</span><span><b>Instant add</b><small>Joins at the tail pointer. O(1)</small></span></a>
+        <a class="feature f2" href="#queue"><span class="ic">&#10148;</span><span><b>Instant send</b><small>Head of the top queue. O(1)</small></span></a>
+        <a class="feature f3" href="#queue"><span class="ic">&#8593;</span><span><b>No starvation</b><small>Waiting raises priority</small></span></a>
       </div>
     </div>
   </div>
@@ -247,7 +258,7 @@
 
   <section class="block" id="queue">
     <h2>The live <span>queue</span></h2>
-    <p class="sub">Every button here runs the real C++ program. The front of the list is sent first.</p>
+    <p class="sub">Every button here runs the real C++ program. Each priority has its own queue, the highest is sent first, and a packet that waits through 3 sends moves up one.</p>
 
     <div class="controls">
       <div class="card">
@@ -285,7 +296,7 @@
       <div class="queue-head">
         <span class="summary" id="summary" aria-live="polite"></span>
         <span class="row">
-          <button id="viewDiagram" class="ghost small active">Linked list</button>
+          <button id="viewDiagram" class="ghost small active">Linked lists</button>
           <button id="viewTable" class="ghost small">Table</button>
         </span>
       </div>
@@ -310,7 +321,7 @@
 
   <section class="block" id="tests">
     <h2>Test <span>cases</span></h2>
-    <p class="sub" id="testSummary">Four checks: normal, boundary, invalid and challenging.</p>
+    <p class="sub" id="testSummary">Seven checks: order, empty queue, invalid input, capacity, tail pointer, aging and starvation.</p>
     <button id="btnTests">Run test cases</button>
     <div class="tests" id="testCards"></div>
   </section>
@@ -320,10 +331,11 @@
     <p class="sub" id="timingNote">Time to build a queue of 100, 500 and 1000 packets.</p>
     <div class="card">
       <button id="btnTiming">Run timing experiment</button>
+      <div class="legend"><span><i></i>10 queues with tail pointers (now)</span><span><i class="old"></i>One sorted list, insertion sort (before)</span></div>
       <div class="chart" id="chart"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>n</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th></tr></thead>
+          <thead><tr><th>n</th><th>Run 1 (µs)</th><th>Run 2 (µs)</th><th>Run 3 (µs)</th><th>Mean (µs)</th><th>Sorted list (µs)</th></tr></thead>
           <tbody id="timingRows"></tbody>
         </table>
       </div>
@@ -492,6 +504,7 @@ function makeNode(p) {
   who.title = p.sender;
   msg.title = p.message;
   body.append(who, msg);
+  if (p.original !== p.priority) body.append(el('span', 'aged', '\u2191 aged from P' + p.original));
   node.append(cap, body);
   return node;
 }
@@ -501,13 +514,27 @@ function renderQueue(q) {
   const chain = $('chain');
   const old = new Map([...chain.querySelectorAll('.node')].map((n) => [Number(n.dataset.id), n.getBoundingClientRect()]));
   last = q;
-  chain.replaceChildren(el('span', 'tag', 'HEAD'), el('span', 'link'));
+  chain.replaceChildren();
+  // The packets arrive in sending order, so each priority's queue is a run of them.
+  let lane = null;
+  let level = 0;
   q.packets.forEach((p, i) => {
+    if (p.priority !== level) {
+      if (lane) lane.append(el('span', 'null', 'NULL'));
+      level = p.priority;
+      lane = el('div', 'lane');
+      lane.dataset.level = level;
+      const badge = el('span', 'level', 'P' + level);
+      badge.style.background = colour(level);
+      lane.append(badge, el('span', 'tag', 'HEAD'), el('span', 'link'));
+      chain.append(lane);
+    }
     const node = makeNode(p);
     if (i === 0) node.classList.add('head');
-    chain.append(node, el('span', 'link'));
+    lane.append(node, el('span', 'link'));
   });
-  chain.append(el('span', 'null', 'NULL'));
+  if (lane) lane.append(el('span', 'null', 'NULL'));
+  else chain.append(el('div', 'empty', 'All 10 queues are empty. Add a packet or load the samples.'));
 
   if (!calm) {
     chain.querySelectorAll('.node').forEach((node) => {
@@ -530,18 +557,15 @@ function renderQueue(q) {
   $('nextMsg').textContent = head ? head.message : 'Add a packet to begin';
 }
 
-// After an ADD: light up the nodes walked past one by one, then the new one.
+// After an ADD: show which queue the packet joined.
 async function showInsert(res) {
   renderQueue(res.queue);
+  const placed = [...$('chain').querySelectorAll('.node')].find((n) => Number(n.dataset.id) === res.id);
+  if (!placed) return;
   await wait(350);
-  const nodes = [...$('chain').querySelectorAll('.node')];
-  for (let i = 0; i < res.walked && i < nodes.length; i++) {
-    nodes[i].classList.add('passed');
-    await wait(150);
-  }
-  const placed = nodes.find((n) => Number(n.dataset.id) === res.id);
-  if (placed) placed.classList.add('placed');
-  $('summary').textContent = `Packet #${res.id} walked past ${res.walked} packet(s). Grey = walked past, green = where it landed.`;
+  placed.classList.add('placed');
+  placed.closest('.lane').classList.add('hit');
+  $('summary').textContent = `Packet #${res.id} joined the back of queue P${placed.closest('.lane').dataset.level} through its tail pointer. ${res.ahead} packet(s) will be sent before it.`;
 }
 
 // The head leaves the list before the rest move up.
@@ -621,25 +645,31 @@ $('btnTests').onclick = async () => {
 };
 
 $('btnTiming').onclick = async () => {
-  $('timingNote').textContent = 'Running (about a second)...';
+  $('timingNote').textContent = 'Running (a few seconds)...';
   consoleAdd('cmd', '> Run timing experiment');
   const res = await api('TIMING');
   consoleAdd('out', res.console);
   if (!res.timing) { $('timingNote').textContent = 'Could not run the timing experiment.'; return; }
-  const max = Math.max(...res.timing.map((t) => t.mean)) || 1;
+  const max = Math.max(...res.timing.flatMap((t) => [t.mean, t.sorted])) || 1;
   const bars = [];
   $('chart').replaceChildren(...res.timing.map((t) => {
     const col = el('div', 'col');
-    const bar = el('i');
-    bars.push([bar, Math.max(3, t.mean / max * 170)]);
-    col.append(el('b', '', t.mean.toFixed(1) + ' µs'), bar, el('span', '', 'n = ' + t.n));
+    const pair = el('div', 'bars');
+    for (const [value, cls] of [[t.mean, ''], [t.sorted, 'old']]) {
+      const one = el('div', 'bar');
+      const bar = el('i', cls);
+      bars.push([bar, Math.max(3, value / max * 160)]);
+      one.append(el('b', '', Math.round(value) + ' µs'), bar);
+      pair.append(one);
+    }
+    col.append(pair, el('span', '', 'n = ' + t.n));
     return col;
   }));
   $('chart').getBoundingClientRect();
   bars.forEach(([bar, h]) => { bar.style.height = h + 'px'; });
   $('timingRows').replaceChildren(...res.timing.map((t) => {
     const tr = el('tr');
-    tr.append(el('td', 'mono', String(t.n)), ...t.runs.map((r) => el('td', 'mono', r.toFixed(1))), el('td', 'mono', t.mean.toFixed(1)));
+    tr.append(el('td', 'mono', String(t.n)), ...t.runs.map((r) => el('td', 'mono', r.toFixed(1))), el('td', 'mono', t.mean.toFixed(1)), el('td', 'mono', t.sorted.toFixed(1)));
     return tr;
   }));
   $('timingNote').textContent = 'Mean of 3 runs for each size. Only the inserting is timed.';
@@ -658,7 +688,7 @@ if (location.protocol === 'file:') {
   $('notice').style.display = 'block';
   $('notice').textContent = 'This page must be opened through the server. Run web-ui\\run_ui.bat (do not double-click this file).';
 }
-consoleAdd('out', 'Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served.\n');
+consoleAdd('out', 'Priority-based message scheduler. Capacity: 20 packets. Priority 10 = most urgent; equal priorities go first-come-first-served; a packet that waits 3 sends moves up one.\n');
 run('STATE', []);
 </script>
 </body>

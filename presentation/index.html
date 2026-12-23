@@ -86,7 +86,7 @@
   <section class="slide on">
     <span class="tag">DSA Lab 12 · Project T3</span>
     <h1>Priority-Based Message Scheduling</h1>
-    <p>A linked list that stays sorted by priority, built with insertion sort. The most urgent message always goes first.</p>
+    <p>Ten linked lists, one per priority, with tail pointers and aging. The most urgent message always goes first.</p>
     <div class="lst" id="titleList" style="margin-top:28px"></div>
     <div class="team">
       <div>Danyal Ahmad<small>25MDSWE487</small></div>
@@ -109,29 +109,29 @@
   <!-- 3. Idea -->
   <section class="slide">
     <span class="tag">Our idea</span>
-    <h2>A linked list, sorted as packets arrive</h2>
-    <p>Each packet is a node. Each node points to the next one. The <span class="hi">front node is always the next packet to send</span>.</p>
+    <h2>One linked list for every priority</h2>
+    <p>Each packet is a node. The <span class="hi">head of the highest non-empty list is the next packet to send</span>.</p>
     <div class="lst" id="ideaList"></div>
     <div class="row">
-      <div class="card"><h3>Send</h3><p>Move the front pointer to the next node. One step.</p></div>
-      <div class="card"><h3>Insert</h3><p>Change two pointers. Nothing is shifted.</p></div>
-      <div class="card"><h3>Same priority?</h3><p>The new packet goes after the older ones. First come, first served.</p></div>
+      <div class="card"><h3>Send</h3><p>Take the head of the highest list. No searching through packets.</p></div>
+      <div class="card"><h3>Insert</h3><p>Link it after the tail pointer. No walking.</p></div>
+      <div class="card"><h3>Same priority?</h3><p>Join at the tail, leave from the head. First come, first served.</p></div>
     </div>
   </section>
 
   <!-- 4. Interactive insertion -->
   <section class="slide">
     <span class="tag">Try it</span>
-    <h2>Add a packet and watch it find its place</h2>
-    <p>Each step checks the next packet. The new packet goes in front of anything less urgent.</p>
-    <div class="lst" id="demoList"></div>
+    <h2>Add, send, and watch waiting packets move up</h2>
+    <p>A new packet joins its own queue. A packet that waits through 3 sends moves up one priority.</p>
+    <div id="demoList" style="max-height:38vh;overflow:auto"></div>
     <div class="row" style="align-items:center">
       <button id="addP7">Add priority 7</button>
       <button id="addP5" class="ghost">Add priority 5</button>
       <button id="sendNext" class="ghost">Send next</button>
       <button id="resetDemo" class="ghost">Reset</button>
     </div>
-    <p id="demoSay" style="margin-top:18px;min-height:60px;color:var(--text)"></p>
+    <p id="demoSay" style="margin-top:14px;min-height:40px;color:var(--text)"></p>
   </section>
 
   <!-- 5. Rules -->
@@ -140,7 +140,8 @@
     <h2>Urgent first. Equal? Arrival order.</h2>
     <div class="row">
       <div class="card"><h3>1 · Priority</h3><p>Priority 10 is the most urgent. Priority 10 is always sent before priority 9, and so on.</p></div>
-      <div class="card"><h3>2 · Ties</h3><p>Packets with the same priority are sent in the order they arrived. A new packet joins the end of its group.</p></div>
+      <div class="card"><h3>2 · Ties</h3><p>Packets with the same priority are sent in the order they arrived. A new packet joins the end of its queue.</p></div>
+      <div class="card"><h3>3 · Aging</h3><p>After waiting for 3 sends, a packet moves up one priority, so nothing waits forever.</p></div>
     </div>
     <div class="row"><span class="pill">Priority 1 to 10</span><span class="pill">Capacity 20 packets</span><span class="pill">Duplicate IDs are not possible</span></div>
   </section>
@@ -156,28 +157,28 @@
   <!-- 7. Complexity -->
   <section class="slide">
     <span class="tag">Complexity</span>
-    <h2>Sending is always fast</h2>
+    <h2>Adding and sending do not walk the list</h2>
     <div class="row">
-      <div class="card"><div class="big">O(1)</div><h3>Send next</h3><p>The front node is removed. Nothing is searched.</p></div>
-      <div class="card"><div class="big">O(n)</div><h3>Add a packet</h3><p>It walks past the packets that are more urgent than it.</p></div>
-      <div class="card"><div class="big">O(n²)</div><h3>Build n packets</h3><p>Each insert can walk far. This is the worst case.</p></div>
+      <div class="card"><div class="big">O(1)</div><h3>Add a packet</h3><p>Linked in after the tail pointer.</p></div>
+      <div class="card"><div class="big">O(1)</div><h3>Send next</h3><p>Head of the highest queue. Aging costs O(1) on average per packet.</p></div>
+      <div class="card"><div class="big">O(n)</div><h3>Cancel or change</h3><p>The packet must be found by its ID.</p></div>
     </div>
-    <p style="margin-top:20px">n = number of packets waiting. Memory: one node per packet, O(n).</p>
+    <p style="margin-top:20px">n = number of packets waiting. Memory: one node per packet, O(n), plus 10 head and 10 tail pointers.</p>
   </section>
 
   <!-- 8. Timing -->
   <section class="slide">
     <span class="tag">Timing experiment</span>
-    <h2>Time grows fast as the queue grows</h2>
-    <p>Mean of 3 runs. Only the inserting is timed. <span class="hi">std::chrono</span> measures it.</p>
+    <h2>10 queues against one sorted list</h2>
+    <p>Time to build a queue, mean of 3 runs. Our earlier sorted list used insertion sort. <span class="hi">std::chrono</span> measures both.</p>
     <div class="bars" id="bars" style="margin-top:14px"></div>
   </section>
 
   <!-- 9. Tests -->
   <section class="slide">
     <span class="tag">Testing</span>
-    <h2>4 of 4 test cases pass</h2>
-    <div id="tests"></div>
+    <h2>7 of 7 test cases pass</h2>
+    <div id="tests" style="columns:2;column-gap:18px"></div>
   </section>
 
   <!-- 10. Limits -->
@@ -185,9 +186,9 @@
     <span class="tag">Limits and next steps</span>
     <h2>What we would improve</h2>
     <div class="row">
-      <div class="card"><h3>Starvation</h3><p>Low-priority packets can wait forever. Fix: raise priority the longer a packet waits.</p></div>
-      <div class="card"><h3>Tail pointer</h3><p>Equal priorities walk the whole list. A tail pointer makes that faster.</p></div>
-      <div class="card"><h3>Real routers</h3><p>They use heaps or one queue per priority. Those scale better than a list.</p></div>
+      <div class="card"><h3>Finding by ID</h3><p>Cancel and change priority still search the queues. An ID index would make that faster.</p></div>
+      <div class="card"><h3>Aging speed</h3><p>It is fixed at 3 sends. It could be a setting, tuned to the traffic.</p></div>
+      <div class="card"><h3>Real network</h3><p>Sending is simulated. A next step is to send packets over sockets.</p></div>
     </div>
   </section>
 
@@ -195,7 +196,7 @@
   <section class="slide">
     <span class="tag">Thank you</span>
     <h2>Questions?</h2>
-    <p>One file of C++. A terminal menu, a browser page, 4 tests, and a timing experiment.</p>
+    <p>One file of C++. A terminal menu, a browser page, 7 tests, and a timing experiment.</p>
     <div class="team">
       <div>Danyal Ahmad<small>25MDSWE487</small></div>
       <div>Muhammad Saad<small>25MDSWE472</small></div>
@@ -301,68 +302,59 @@ document.getElementById('replayLanes').onclick = drawLanes;
   box.append(nul());
 })();
 
-// ---- Slide 4: interactive insertion ----
-let demo = [];
-let demoNext = 4;
-function drawDemo(look = [], passed = [], added = null, headFirst = true) {
+// ---- Slide 4: queues with aging (same rules as the C++ program) ----
+let demo, demoNext, demoSends;
+function demoJoin(packet) { packet.since = demoSends; demo[packet.p].push(packet); }
+function drawDemo(added = null, aged = []) {
   const box = document.getElementById('demoList');
   box.replaceChildren();
-  demo.forEach((n, i) => {
-    const cls = [i === 0 && headFirst ? 'head' : '', look.includes(n.id) ? 'look' : '', passed.includes(n.id) ? 'pass' : '', added === n.id ? 'new' : '']
-      .filter(Boolean).join(' ');
-    box.append(node(n.p, n.id, cls));
-    box.append(arrow());
-  });
-  box.append(nul());
+  let first = true;
+  for (let level = 10; level >= 1; level--) {
+    if (!demo[level].length) continue;
+    const line = document.createElement('div');
+    line.className = 'lst'; line.style.margin = '6px 0';
+    demo[level].forEach(n => {
+      const cls = [first ? 'head' : '', added === n.id ? 'new' : '', aged.includes(n.id) ? 'look' : ''].filter(Boolean).join(' ');
+      first = false;
+      line.append(node(n.p, n.id, cls), arrow());
+    });
+    line.append(nul());
+    box.append(line);
+  }
 }
+function say(text) { document.getElementById('demoSay').textContent = text; }
 function resetDemo() {
-  demo = [{ p: 9, id: 1 }, { p: 5, id: 2 }, { p: 3, id: 3 }, { p: 1, id: 4 }];
-  demoNext = 5;
+  demo = Array.from({ length: 11 }, () => []);
+  demoSends = 0;
+  [9, 9, 9, 5, 2].forEach((p, i) => demoJoin({ p, id: i + 1 }));
+  demoNext = 6;
   drawDemo();
-  document.getElementById('demoSay').textContent = 'Press a button to add a packet.';
+  say('Press "Send next" three times and watch the waiting packets move up.');
 }
-let busy = false;
-async function addDemo(priority) {
-  if (busy) return;
-  if (demo.length >= 8) { document.getElementById('demoSay').textContent = 'This is a demo. Press Reset to start again.'; return; }
-  busy = true;
+function addDemo(p) {
+  if (demo.flat().length >= 8) { say('This is a demo. Press Reset to start again.'); return; }
   const id = demoNext++;
-  const say = document.getElementById('demoSay');
-  let front = [];
-  let i = 0;
-  if (demo.length === 0 || priority > demo[0].p) {
-    drawDemo([demo[0]?.id].filter(Boolean));
-    await sleep(500);
-    demo.unshift({ p: priority, id });
-    drawDemo([], [], id);
-    say.textContent = `P${priority} is more urgent than the front packet, so it goes to the front.`;
-    busy = false; return;
-  }
-  say.textContent = `Start at the front. Is the next packet at least as urgent as P${priority}?`;
-  while (i + 1 < demo.length && demo[i + 1].p >= priority) {
-    drawDemo([demo[i + 1].id], front.slice());
-    say.textContent = `P${demo[i + 1].p} is at least as urgent as P${priority}. Walk past it.`;
-    await sleep(700);
-    front.push(demo[i].id);
-    i++;
-  }
-  drawDemo([demo[i].id], front.slice());
-  say.textContent = i + 1 < demo.length
-    ? `P${demo[i + 1].p} is less urgent than P${priority}. Stop here.`
-    : `No more packets. Add it at the end.`;
-  await sleep(700);
-  demo.splice(i + 1, 0, { p: priority, id });
-  drawDemo([], front.slice(), id);
-  say.textContent = priority === demo[i].p
-    ? `Added after the older P${priority}. Equal priorities keep their arrival order.`
-    : `Added. P${priority} is in its place.`;
-  busy = false;
+  demoJoin({ p, id });
+  drawDemo(id);
+  say(`Packet #${id} joined the back of the P${p} queue through the tail pointer.`);
 }
 function sendDemo() {
-  if (busy || demo.length === 0) return;
-  const gone = demo.shift();
-  drawDemo();
-  document.getElementById('demoSay').textContent = `Sent packet #${gone.id} (P${gone.p}). The next packet is now at the front.`;
+  let level = 10;
+  while (level > 0 && !demo[level].length) level--;
+  if (!level) { say('The queues are empty.'); return; }
+  const gone = demo[level].shift();
+  demoSends++;
+  const aged = [];
+  for (let l = 9; l >= 1; l--) {
+    while (demo[l].length && demoSends - demo[l][0].since >= 3) {
+      const n = demo[l].shift();
+      n.p++;
+      demoJoin(n);
+      aged.push(n.id);
+    }
+  }
+  drawDemo(null, aged);
+  say(`Sent packet #${gone.id} (P${gone.p}).` + (aged.length ? ` Aging moved up: ${aged.map(i => '#' + i).join(', ')}.` : ''));
 }
 document.getElementById('addP7').onclick = () => addDemo(7);
 document.getElementById('addP5').onclick = () => addDemo(5);
@@ -377,7 +369,7 @@ const script = [
   ['Choose: 1', 'Priority (1-10): 9\nSender name: Server-1\nMessage: ALERT: disk almost full\nPacket 2 added.'],
   ['Choose: 4', 'Pos   ID    Priority    Sender      Message\n  1      2      9         Server-1    ALERT: disk almost full\n  2      1      3         Alice       Weekly report\n[2/20 slots used]'],
   ['Choose: 2', 'SENT packet 2 (priority 9) from Server-1: ALERT: disk almost full'],
-  ['Choose: 7', 'TC1 Normal: mixed priorities ... PASS\nTC2 Boundary: remove from empty queue ... PASS\nTC3 Invalid: priority out of range ... PASS\nTC4 Challenging: queue capacity ... PASS\nTests finished: 4 of 4 passed.'],
+  ['Choose: 7', 'TC1 Normal: mixed priorities ... PASS\nTC2 Boundary: remove from empty queue ... PASS\nTC3 Invalid: priority out of range ... PASS\nTC4 Challenging: queue capacity ... PASS\nTC5 Tail pointer: cancel the last packet ... PASS\nTC6 Aging: waiting raises priority ... PASS\nTC7 Challenging: no starvation ... PASS\nTests finished: 7 of 7 passed.'],
 ];
 let typing = false;
 async function typeTerm() {
@@ -400,16 +392,17 @@ document.getElementById('clearTerm').onclick = () => { document.getElementById('
 
 // ---- Slide 8: timing bars ----
 const timing = [
-  { n: 100, mean: 97.7 },
-  { n: 500, mean: 646.7 },
-  { n: 1000, mean: 2262.2 },
+  { label: '100 · 10 queues', mean: 10.2 }, { label: '100 · sorted', mean: 13.6, old: true },
+  { label: '500 · 10 queues', mean: 48.1 }, { label: '500 · sorted', mean: 149.0, old: true },
+  { label: '1000 · 10 queues', mean: 103.6 }, { label: '1000 · sorted', mean: 1027.5, old: true },
 ];
 (function drawBars() {
   const box = document.getElementById('bars');
   const max = Math.max(...timing.map(t => t.mean));
   timing.forEach(t => {
     const r = document.createElement('div'); r.className = 'r';
-    r.innerHTML = `<span>n = ${t.n}</span><div class="t"><div class="f" data-w="${(t.mean / max * 100).toFixed(1)}"></div></div><span>${t.mean.toFixed(1)} µs</span>`;
+    r.style.margin = '8px 0';
+    r.innerHTML = `<span style="font-size:.75em">${t.label}</span><div class="t"><div class="f" data-w="${(t.mean / max * 100).toFixed(1)}"${t.old ? ' style="background:#64748B"' : ''}></div></div><span>${t.mean.toFixed(1)} µs</span>`;
     box.append(r);
   });
 })();
@@ -420,6 +413,9 @@ const tests = [
   ['TC2', 'Boundary: empty queue', 'nothing removed'],
   ['TC3', 'Invalid: priority out of range', 'false false'],
   ['TC4', 'Challenging: queue capacity', 'true, 20 waiting'],
+  ['TC5', 'Tail pointer: cancel last packet', 'expected 1 3 · actual 1 3'],
+  ['TC6', 'Aging: waiting raises priority', 'priority 2 became 3'],
+  ['TC7', 'Challenging: no starvation', 'priority 1 was sent'],
 ];
 (function drawTests() {
   const box = document.getElementById('tests');
